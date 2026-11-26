@@ -233,61 +233,57 @@ sidebar {
     }
 
     .cell-header {
-        label.day {
+        &.day {
             padding: 6px;
             margin: 6px 6px 8px 6px;
         }
 
-        label.month {
+        &.month {
             font-weight: 700;
         }
 
-        label.day,
-        label.month {
+        &.day,
+        &.month {
             border-radius: 9px;
             min-width: 18px;
             min-height: 18px;
         }
 
         @media (prefers-color-scheme: light) {
-            label.month {
+            &.month {
                 color: white;
                 background-color: var(--dark-2);
             }
         }
 
         @media (prefers-color-scheme: dark) {
-            label.month {
+            &.month {
                 color: black;
                 background-color: var(--light-3);
             }
         }
 
-        &.narrow {
-            label.month {
-                padding: 6px 3px;
-                margin: 6px 1px 8px 1px;
-            }
+        &.narrow.month {
+            padding: 6px 3px;
+            margin: 6px 1px 8px 1px;
         }
 
-        &.medium {
-            label.month {
-                padding: 6px 9px;
-                margin: 6px 6px 8px 6px;
-            }
+        &.medium.month {
+            padding: 6px 9px;
+            margin: 6px 6px 8px 6px;
         }
 
         &.today {
-            label.day,
-            label.month {
+            &.day,
+            &.month {
                 font-weight: 700;
                 color: var(--accent-fg-color);
                 background-color: var(--accent-bg-color);
             }
         }
 
-        &:hover {
-            label.day {
+        &.day {
+            &:hover {
                 background-color: color-mix(
                     in srgb,
                     currentColor 10%,
@@ -295,48 +291,27 @@ sidebar {
                 );
             }
 
-            &.today {
-                label.day {
-                    background-color: color-mix(
-                        in srgb,
-                        currentColor 10%,
-                        var(--accent-bg-color)
-                    );
-                }
-            }
-
-            @media (prefers-color-scheme: light) {
-                label.month {
-                    background-color: color-mix(
-                        in srgb,
-                        currentColor 10%,
-                        var(--dark-2)
-                    );
-                }
-            }
-
-            @media (prefers-color-scheme: dark) {
-                label.month {
-                    background-color: color-mix(
-                        in srgb,
-                        var(--light-1) 50%,
-                        var(--light-3)
-                    );
-                }
-            }
-        }
-
-        &:active {
-            label.day {
+            &:active {
                 background-color: color-mix(
                     in srgb,
                     currentColor 15%,
                     transparent
                 );
             }
+        }
 
-            &.today {
-                label.day {
+        &.today {
+            &.day,
+            &.month {
+                &:hover {
+                    background-color: color-mix(
+                        in srgb,
+                        currentColor 10%,
+                        var(--accent-bg-color)
+                    );
+                }
+
+                &:active {
                     background-color: color-mix(
                         in srgb,
                         var(--dark-5) 5%,
@@ -344,9 +319,19 @@ sidebar {
                     );
                 }
             }
+        }
 
-            @media (prefers-color-scheme: light) {
-                label.month {
+        @media (prefers-color-scheme: light) {
+            &.month {
+                &:hover {
+                    background-color: color-mix(
+                        in srgb,
+                        currentColor 10%,
+                        var(--dark-2)
+                    );
+                }
+
+                &:active {
                     background-color: color-mix(
                         in srgb,
                         var(--dark-5) 5%,
@@ -354,9 +339,19 @@ sidebar {
                     );
                 }
             }
+        }
 
-            @media (prefers-color-scheme: dark) {
-                label.month {
+        @media (prefers-color-scheme: dark) {
+            &.month {
+                &:hover {
+                    background-color: color-mix(
+                        in srgb,
+                        var(--light-1) 50%,
+                        var(--light-3)
+                    );
+                }
+
+                &:active {
                     background-color: color-mix(
                         in srgb,
                         var(--dark-5) 5%,

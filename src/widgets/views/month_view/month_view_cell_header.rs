@@ -101,8 +101,10 @@ mod imp {
 
         /// Updates the style classes based on the cell's styling.
         fn update_style_classes(&self) {
+            let obj = self.obj();
             let styling = self.styling.get();
             let date = self.date.get();
+            let day = date.to_jiff().day();
             let today = Application::default().system().date();
 
             match styling {
@@ -114,6 +116,18 @@ mod imp {
                     self.obj().add_css_class("medium");
                     self.obj().remove_css_class("narrow");
                 }
+            }
+
+            match day {
+                1 => {
+                    obj.add_css_class("month");
+                    obj.remove_css_class("day");
+                }
+                2..=31 => {
+                    obj.add_css_class("day");
+                    obj.remove_css_class("month");
+                }
+                _ => unreachable!(),
             }
 
             if date == today {
