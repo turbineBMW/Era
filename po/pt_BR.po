@@ -2,21 +2,22 @@
 # Copyright (C) 2026 era's COPYRIGHT HOLDER
 # This file is distributed under the same license as the era package.
 # Vanessa Miranda <mvsmirs@gmail.com>, 2026.
+# Juliano de Souza Camargo <julianosc@pm.me>, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: era main\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/TitouanReal/era/issues/\n"
-"POT-Creation-Date: 2026-10-08 16:44+0000\n"
-"PO-Revision-Date: 2026-10-11 16:12-0300\n"
-"Last-Translator: Vanessa Miranda <mvsmirs@gmail.com>\n"
-"Language-Team: Brazilian Portuguese <https://br.gnome.org/traducao>\n"
+"POT-Creation-Date: 2026-11-04 18:13+0000\n"
+"PO-Revision-Date: 2026-11-30 09:40-0300\n"
+"Last-Translator: Juliano de Souza Camargo <julianosc@pm.me>\n"
+"Language-Team: Brazilian Portuguese <https://br.gnome.org/traducao/>\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Gtranslator 50.0\n"
+"X-Generator: Gtranslator 51.0\n"
 
 #: data/org.gnome.gitlab.TitouanReal.Era.desktop.in.in:2
 #: data/org.gnome.gitlab.TitouanReal.Era.metainfo.xml.in.in:7
@@ -24,9 +25,17 @@ msgid "@app-name@"
 msgstr "@app-name@"
 
 #. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
-#: data/org.gnome.gitlab.TitouanReal.Era.desktop.in.in:9
+#: data/org.gnome.gitlab.TitouanReal.Era.desktop.in.in:10
 msgid "calendar;planner;schedule;agenda;appointment;appointments;organizer;meeting;meetings;event;events;reminder;reminders;caldav;"
 msgstr "calendário;planejador;cronograma;agenda;compromisso;compromissos;organizador;reunião;reuniões;evento;eventos;lembrete;lembretes;caldav;"
+
+#: data/org.gnome.gitlab.TitouanReal.Era.gschema.xml.in:11
+msgid "Last shown view"
+msgstr "Última visualização vista"
+
+#: data/org.gnome.gitlab.TitouanReal.Era.gschema.xml.in:12
+msgid "The calendar view to display when opening the application."
+msgstr "A vista do calendário para exibir ao abrir o aplicativo."
 
 #: data/org.gnome.gitlab.TitouanReal.Era.metainfo.xml.in.in:8
 msgid "Manage your time"
@@ -126,6 +135,7 @@ msgid "Flow Details"
 msgstr "Detalhes do fluxo"
 
 #: data/resources/ui/calendar_management_dialog/calendar_creation_dialog.blp:42
+#: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:52
 #: data/resources/ui/event_creation_dialog.blp:47
 #: data/resources/ui/event_details_dialog/event_details_dialog.blp:272
 #: data/resources/ui/import_dialog.blp:18
@@ -147,14 +157,26 @@ msgid "Color"
 msgstr "Cor"
 
 #: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:32
-msgid "Remove Calendar"
-msgstr "Remover calendário"
+msgid "Delete Calendar"
+msgstr "Excluir calendário"
 
-#: data/resources/ui/calendar_management_dialog/calendar_management_calendar_row.blp:51
+#: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:46
+msgid "Delete Calendar?"
+msgstr "Excluir calendário?"
+
+#: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:47
+msgid "The calendar and all events in it will be permanently deleted."
+msgstr "O calendário e todos os eventos nele serão permanentemente excluídos. "
+
+#: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:53
+msgid "Delete"
+msgstr "Excluir"
+
+#: data/resources/ui/calendar_management_dialog/calendar_management_calendar_row.blp:50
 msgid "Read only"
 msgstr "Somente leitura"
 
-#: data/resources/ui/calendar_management_dialog/calendar_management_calendar_row.blp:58
+#: data/resources/ui/calendar_management_dialog/calendar_management_calendar_row.blp:57
 msgid "Calendar details"
 msgstr "Detalhes do calendário"
 
@@ -280,7 +302,7 @@ msgstr "Conferência"
 
 #: data/resources/ui/event_creation_dialog.blp:86
 #: data/resources/ui/event_details_dialog/event_details_dialog.blp:155
-#: data/resources/ui/event_details_dialog/event_details_dialog.blp:324
+#: data/resources/ui/event_details_dialog/event_details_dialog.blp:321
 msgid "Description"
 msgstr "Descrição"
 
@@ -379,7 +401,7 @@ msgstr "Salvar"
 msgid "Title"
 msgstr "Título"
 
-#: data/resources/ui/event_details_dialog/event_details_dialog.blp:335
+#: data/resources/ui/event_details_dialog/event_details_dialog.blp:332
 msgid "Share Event"
 msgstr "Compartilhar evento"
 
@@ -395,19 +417,23 @@ msgstr "Escanear para importar"
 msgid "Search Events"
 msgstr "Pesquisar eventos"
 
-#: data/resources/ui/search_dialog/search_dialog.blp:67
+#: data/resources/ui/search_dialog/search_dialog.blp:39
+msgid "Search events"
+msgstr "Pesquisar eventos"
+
+#: data/resources/ui/search_dialog/search_dialog.blp:54
 msgid "No Results Found"
 msgstr "Nenhum resultado encontrado"
 
-#: data/resources/ui/search_dialog/search_dialog.blp:68
+#: data/resources/ui/search_dialog/search_dialog.blp:55
 msgid "Try a different search term"
 msgstr "Tente um termo de pesquisa diferente"
 
-#: data/resources/ui/search_dialog/search_dialog.blp:77
+#: data/resources/ui/search_dialog/search_dialog.blp:86
 msgid "Unable to Search Events"
 msgstr "Não foi possível pesquisar eventos"
 
-#: data/resources/ui/search_dialog/search_dialog.blp:78
+#: data/resources/ui/search_dialog/search_dialog.blp:87
 msgid "An error occurred in the backend. Try searching again"
 msgstr "Ocorreu um erro no backend. Tente pesquisar novamente"
 
@@ -495,7 +521,7 @@ msgstr "Gerenciar calendários"
 msgid "No events on this day"
 msgstr "Nenhum evento neste dia"
 
-#: data/resources/ui/views/agenda_view/agenda_view.blp:93
+#: data/resources/ui/views/agenda_view/agenda_view.blp:89
 #: data/resources/ui/views/month_view/month_view_floating_controls.blp:19
 #: data/resources/ui/views/year_view/year_view_floating_controls.blp:19
 #: data/resources/ui/window.blp:82 data/resources/ui/window.blp:141
@@ -566,25 +592,27 @@ msgstr "_Sobre o Era"
 
 #. Translators: Replace "translator-credits" with your name/username, and optionally an
 #. email or URL.
-#: src/application.rs:127
+#: src/application.rs:146
 msgid "translator-credits"
-msgstr "Vanessa Miranda <mvsmirs@gmail.com>"
+msgstr ""
+"Vanessa Miranda <mvsmirs@gmail.com>\n"
+"Juliano de Souza Camargo <julianosc@pm.me>"
 
-#: src/utils/timeframe_label.rs:80
+#: src/utils/timeframe_label.rs:83
 msgid "Yesterday"
 msgstr "Ontem"
 
-#: src/utils/timeframe_label.rs:81
+#: src/utils/timeframe_label.rs:84
 msgid "Today"
 msgstr "Hoje"
 
-#: src/utils/timeframe_label.rs:82
+#: src/utils/timeframe_label.rs:85
 msgid "Tomorrow"
 msgstr "Amanhã"
 
 #. TRANSLATORS: date of a single all-day event, of the current year.
 #. {month} is the month name (e.g. "June"), {day} is the day number (e.g. "12").
-#: src/utils/timeframe_label.rs:91
+#: src/utils/timeframe_label.rs:94
 #, rust-format
 msgid "{month} {day}"
 msgstr "{day} de {month}"
@@ -592,7 +620,7 @@ msgstr "{day} de {month}"
 #. TRANSLATORS: date of a single all-day event.
 #. {month} is the month name (e.g. "June"), {day} is the day number (e.g. "12"),
 #. {year} is the year (e.g. "2025").
-#: src/utils/timeframe_label.rs:99
+#: src/utils/timeframe_label.rs:102
 #, rust-format
 msgid "{month} {day}, {year}"
 msgstr "{day} de {month} de {year}"
@@ -600,7 +628,7 @@ msgstr "{day} de {month} de {year}"
 #. e.g. "June 12 – 15"
 #. TRANSLATORS: all-day event range within the same month of the current year.
 #. {month} month name, {day_start} and {day_end} day numbers.
-#: src/utils/timeframe_label.rs:112
+#: src/utils/timeframe_label.rs:115
 #, rust-format
 msgid "{month} {day_start} – {day_end}"
 msgstr "{day_start} – {day_end} de {month}"
@@ -608,7 +636,7 @@ msgstr "{day_start} – {day_end} de {month}"
 #. e.g. "June 12 – 15, 2025"
 #. TRANSLATORS: all-day event range within the same month of a past or future year.
 #. {month} month name, {day_start} and {day_end} day numbers, {year} year.
-#: src/utils/timeframe_label.rs:121
+#: src/utils/timeframe_label.rs:124
 #, rust-format
 msgid "{month} {day_start} – {day_end}, {year}"
 msgstr "{day_start} – {day_end} de {month} de {year}"
@@ -616,7 +644,7 @@ msgstr "{day_start} – {day_end} de {month} de {year}"
 #. e.g. "June 12 – July 3"
 #. TRANSLATORS: all-day event range spanning different months in the current year.
 #. {month_start} and {month_end} month names, {day_start} and {day_end} day numbers.
-#: src/utils/timeframe_label.rs:135
+#: src/utils/timeframe_label.rs:138
 #, rust-format
 msgid "{month_start} {day_start} – {month_end} {day_end}"
 msgstr "{day_start} de {month_start} – {day_end} de {month_end}"
@@ -625,7 +653,7 @@ msgstr "{day_start} de {month_start} – {day_end} de {month_end}"
 #. TRANSLATORS: all-day event range spanning different months in a past or future year.
 #. {month_start} and {month_end} month names, {day_start} and {day_end} day numbers,
 #. {year} the shared year.
-#: src/utils/timeframe_label.rs:150
+#: src/utils/timeframe_label.rs:153
 #, rust-format
 msgid "{month_start} {day_start} – {month_end} {day_end}, {year}"
 msgstr "{day_start} de {month_start} – {day_end} de {month_end}, {year}"
@@ -634,7 +662,7 @@ msgstr "{day_start} de {month_start} – {day_end} de {month_end}, {year}"
 #. TRANSLATORS: all-day event range spanning different years.
 #. {month_start} and {month_end} month names, {day_start} and {day_end} day numbers,
 #. {year_start} and {year_end} years.
-#: src/utils/timeframe_label.rs:162
+#: src/utils/timeframe_label.rs:165
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {year_start} – {month_end} {day_end}, {year_end}"
@@ -645,7 +673,7 @@ msgstr ""
 #. e.g. "June 12, 14:00 – 15:30"
 #. TRANSLATORS: timed event on a single day, system timezone (not shown).
 #. {month} month name, {day} day number, {time_start} and {time_end} clock times.
-#: src/utils/timeframe_label.rs:233
+#: src/utils/timeframe_label.rs:267
 #, rust-format
 msgid "{month} {day}, {time_start} – {time_end}"
 msgstr "{day} de {month}, {time_start} – {time_end}"
@@ -654,7 +682,7 @@ msgstr "{day} de {month}, {time_start} – {time_end}"
 #. TRANSLATORS: timed event on a single day, each time in a different non-system
 #. timezone. {month}, {day}, {time_start}, {time_end} as above;
 #. {tz_start} and {tz_end} the respective IANA timezones.
-#: src/utils/timeframe_label.rs:244
+#: src/utils/timeframe_label.rs:278
 #, rust-format
 msgid "{month} {day}, {time_start} ({tz_start}) – {time_end} ({tz_end})"
 msgstr "{day} de {month}, {time_start} ({tz_start}) – {time_end} ({tz_end})"
@@ -663,7 +691,7 @@ msgstr "{day} de {month}, {time_start} ({tz_start}) – {time_end} ({tz_end})"
 #. TRANSLATORS: timed event spanning months within the current year, system timezone.
 #. {month_start}, {day_start}, {time_start} start date/time;
 #. {month_end}, {day_end}, {time_end} end date/time.
-#: src/utils/timeframe_label.rs:262
+#: src/utils/timeframe_label.rs:296
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {time_start} – {month_end} {day_end}, {time_end}"
@@ -675,7 +703,7 @@ msgstr ""
 #. TRANSLATORS: cross-month current-year range; each time in a different non-system
 #. timezone. {month_start}, {day_start}, {time_start}, {month_end}, {day_end},
 #. {time_end} as above; {tz_start} and {tz_end} respective IANA timezones.
-#: src/utils/timeframe_label.rs:280
+#: src/utils/timeframe_label.rs:314
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {time_start} ({tz_start}) – {month_end} "
@@ -688,7 +716,7 @@ msgstr ""
 #. TRANSLATORS: timed event spanning months within a past or future year, system
 #. timezone. {month_start}, {day_start}, {time_start}, {month_end}, {day_end},
 #. {time_end} as above; {year} the shared year.
-#: src/utils/timeframe_label.rs:300
+#: src/utils/timeframe_label.rs:334
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {time_start} – {month_end} {day_end}, {time_end}, "
@@ -701,7 +729,7 @@ msgstr ""
 #. TRANSLATORS: cross-month past/future-year range; each time in a different non-system
 #. timezone. {month_start}, {day_start}, {time_start}, {month_end}, {day_end},
 #. {time_end}, {year} as above; {tz_start} and {tz_end} respective IANA timezones.
-#: src/utils/timeframe_label.rs:319
+#: src/utils/timeframe_label.rs:353
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {time_start} ({tz_start}) – {month_end} "
@@ -714,7 +742,7 @@ msgstr ""
 #. TRANSLATORS: timed event spanning different years, system timezone.
 #. {month_start}, {day_start}, {year_start}, {time_start} start date/time;
 #. {month_end}, {day_end}, {year_end}, {time_end} end date/time.
-#: src/utils/timeframe_label.rs:335
+#: src/utils/timeframe_label.rs:369
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {year_start}, {time_start} – {month_end} "
@@ -728,7 +756,7 @@ msgstr ""
 #. different non-system timezone. {month_start}, {day_start}, {year_start},
 #. {time_start}, {month_end}, {day_end}, {year_end}, {time_end} as above;
 #. {tz_start} and {tz_end} respective IANA timezones.
-#: src/utils/timeframe_label.rs:351
+#: src/utils/timeframe_label.rs:385
 #, rust-format
 msgid ""
 "{month_start} {day_start}, {year_start}, {time_start} ({tz_start}) – "
@@ -737,13 +765,37 @@ msgstr ""
 "{day_start} de {month_start} de {year_start}, {time_start} ({tz_start}) – "
 "{day_end} de {month_end} de {year_end}, {time_end} ({tz_end})"
 
-#: src/widgets/window.rs:542
+#: src/widgets/views/agenda_view/agenda_view_row.rs:104
+#: src/widgets/views/agenda_view/agenda_view_row.rs:113
+msgid "All-day"
+msgstr "Todo o dia"
+
+#. TRANSLATORS: last day of a multiday event, eg Day 3/3
+#. {day_count} is the number of days that the event span
+#: src/widgets/views/agenda_view/agenda_view_row.rs:118
+#, rust-format
+msgid "Day {day_count}/{day_count}"
+msgstr "Dia {day_count}/{day_count}"
+
+#. TRANSLATORS: day of a multiday event, eg Day 2/3
+#. {day_index} is the index of the day in the event span
+#. {day_count} is the number of days that the event span
+#: src/widgets/views/agenda_view/agenda_view_row.rs:151
+#: src/widgets/views/agenda_view/agenda_view_row.rs:169
+#, rust-format
+msgid "Day {day_index}/{day_count}"
+msgstr "Dia {day_index}/{day_count}"
+
+#: src/widgets/window.rs:559
 msgid "%Y"
 msgstr "%Y"
 
-#: src/widgets/window.rs:551 src/widgets/window.rs:560
+#: src/widgets/window.rs:568 src/widgets/window.rs:577
 msgid "%0B %Y"
 msgstr "%0B de %Y"
+
+#~ msgid "Remove Calendar"
+#~ msgstr "Remover calendário"
 
 #~ msgid "GTK;"
 #~ msgstr "GTK;"
