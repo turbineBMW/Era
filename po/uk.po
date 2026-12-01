@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: era main\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/TitouanReal/era/issues/\n"
-"POT-Creation-Date: 2026-11-04 18:13+0000\n"
-"PO-Revision-Date: 2026-11-12 21:05+0200\n"
+"POT-Creation-Date: 2026-11-13 17:48+0000\n"
+"PO-Revision-Date: 2026-12-01 15:41+0200\n"
 "Last-Translator: Yuri Chornoivan <yurchor@ukr.net>\n"
 "Language-Team: Ukrainian <trans-uk@lists.fedoraproject.org>\n"
 "Language: uk\n"
@@ -165,12 +165,10 @@ msgid "Color"
 msgstr "Колір"
 
 #: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:32
-#| msgid "Create Calendar"
 msgid "Delete Calendar"
 msgstr "Вилучення календаря"
 
 #: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:46
-#| msgid "Create Calendar"
 msgid "Delete Calendar?"
 msgstr "Вилучити календарі"
 
@@ -179,7 +177,6 @@ msgid "The calendar and all events in it will be permanently deleted."
 msgstr "Календар і усіх події у ньому буде остаточно вилучено."
 
 #: data/resources/ui/calendar_management_dialog/calendar_details_page.blp:53
-#| msgid "Delegated"
 msgid "Delete"
 msgstr "Вилучити"
 
@@ -532,7 +529,7 @@ msgstr "Керування календарями"
 msgid "No events on this day"
 msgstr "Протягом цього дня подій немає"
 
-#: data/resources/ui/views/agenda_view/agenda_view.blp:89
+#: data/resources/ui/views/agenda_view/agenda_view.blp:106
 #: data/resources/ui/views/month_view/month_view_floating_controls.blp:19
 #: data/resources/ui/views/year_view/year_view_floating_controls.blp:19
 #: data/resources/ui/window.blp:82 data/resources/ui/window.blp:141
@@ -792,6 +789,15 @@ msgstr "День {day_count} з {day_count}"
 #, rust-format
 msgid "Day {day_index}/{day_count}"
 msgstr "День {day_index} з {day_count}"
+
+#. Translators: Used in the agenda view as a header for the list of events that overlap
+#. with a day. %A is the full weekday name. %b is the abbreviated month name. {day} is
+#. the day number.
+#. Example: Saturday, Nov 11
+#: src/widgets/views/agenda_view/mod.rs:169
+#, rust-format
+msgid "%A – %b {day}"
+msgstr "%A – {day} %b"
 
 #: src/widgets/window.rs:559
 msgid "%Y"
