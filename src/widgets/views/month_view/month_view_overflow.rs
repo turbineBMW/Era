@@ -15,7 +15,7 @@ mod imp {
     #[properties(wrapper_type = super::MonthViewOverflow)]
     pub struct MonthViewOverflow {
         #[property(get, set = Self::set_date, construct)]
-        date: RefCell<Date>,
+        date: Cell<Date>,
         #[property(get, set)]
         text: RefCell<String>,
         #[property(get, set = Self::set_styling, builder(Styling::default()))]
@@ -38,8 +38,14 @@ mod imp {
             klass.bind_template_callbacks();
             TemplateCallbacks::bind_template_callbacks(klass);
 
-            klass.install_action("overflow.activate", None, |widget, _, _| {
-                widget.imp().open_agenda_view();
+            klass.install_action("overflow.activate", None, |obj, _, _| {
+                let date = obj.imp().date.get().to_jiff();
+                let _ = obj.activate_action(
+                    "win.push-agenda-view",
+                    Some(
+                        &(date.year() as i32, date.month() as i32, date.day() as i32).to_variant(),
+                    ),
+                );
             });
 
             klass.add_binding_action(
@@ -118,11 +124,11 @@ mod imp {
     #[gtk::template_callbacks]
     impl MonthViewOverflow {
         fn set_date(&self, date: Date) {
-            if *self.date.borrow() == date {
+            if self.date.get() == date {
                 return;
             }
 
-            self.date.replace(date);
+            self.date.set(date);
             self.obj().notify_date();
         }
 
@@ -153,12 +159,15 @@ mod imp {
         }
 
         #[template_callback]
-        fn open_agenda_view(&self) {
-            let date = self.date.borrow().to_jiff();
+        fn open_agenda_view_if_contains(&self, _n_press: i32, x: f64, y: f64) {
+            if !self.obj().contains(x, y) {
+                return;
+            }
 
+            let date = self.date.get();
             let _ = self.obj().activate_action(
                 "win.push-agenda-view",
-                Some(&(date.year() as i32, date.month() as i32, date.day() as i32).to_variant()),
+                Some(&(date.year(), date.month(), date.day()).to_variant()),
             );
         }
     }

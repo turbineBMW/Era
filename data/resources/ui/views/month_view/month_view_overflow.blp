@@ -18,6 +18,6 @@ template $MonthViewOverflow: Widget {
   }
 
   GestureClick {
-    released => $open_agenda_view(template);
+    released => $open_agenda_view_if_contains(template);
   }
 }

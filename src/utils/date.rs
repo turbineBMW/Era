@@ -54,6 +54,18 @@ impl From<&glib::DateTime> for Date {
 }
 
 impl Date {
+    pub fn year(&self) -> i32 {
+        self.to_jiff().year() as i32
+    }
+
+    pub fn month(&self) -> i32 {
+        self.to_jiff().month() as i32
+    }
+
+    pub fn day(&self) -> i32 {
+        self.to_jiff().day() as i32
+    }
+
     pub fn to_jiff(self) -> jiff::civil::Date {
         self.0
     }
