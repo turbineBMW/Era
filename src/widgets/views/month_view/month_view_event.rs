@@ -5,8 +5,8 @@ use clepsydre::{Calendar, Event, Timeframe, prelude::*};
 use glib::{DateTime, SignalHandlerId, clone, translate::*};
 
 use crate::{
-    utils::TemplateCallbacks, widgets::event_details_dialog::EventDetailsDialog,
-    widgets::window::Styling,
+    utils::TemplateCallbacks,
+    widgets::{Window, window::Styling},
 };
 
 use super::{event_drag_payload::EventDragPayload, month_view_inner::MonthViewInner};
@@ -307,8 +307,8 @@ mod imp {
                 return;
             };
 
-            let dialog = EventDetailsDialog::new(&event);
-            dialog.present(Some(&*self.obj()));
+            let window = self.obj().root().and_downcast::<Window>().unwrap();
+            window.show_event_details(&event);
         }
 
         #[template_callback]

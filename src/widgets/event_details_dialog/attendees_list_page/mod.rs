@@ -21,6 +21,7 @@ mod imp {
     pub struct AttendeesListPage {
         #[property(get, set, nullable)]
         event: RefCell<Option<Event>>,
+
         #[property(get, set)]
         attendee_type_selection: Cell<AttendeeTypeSelection>,
         #[template_child]

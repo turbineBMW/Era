@@ -2,7 +2,7 @@ use std::cell::{Cell, OnceCell};
 
 use adw::{prelude::*, subclass::prelude::*};
 use ashpd::desktop::file_chooser;
-use clepsydre::{Calendar, prelude::*};
+use clepsydre::{Calendar, Event, prelude::*};
 use gettextrs::gettext;
 use glib::{clone, translate::*};
 use jiff::ToSpan;
@@ -14,7 +14,8 @@ use crate::{
     spawn,
     utils::{Date, EventPropertiesPreset},
     widgets::{
-        CalendarManagementDialog, EventCreationDialog, ImportDialog, SearchDialog, Sidebar,
+        CalendarManagementDialog, EventCreationDialog, EventDetailsDialog, ImportDialog,
+        SearchDialog, Sidebar,
         views::{AgendaView, MonthView, YearView},
     },
 };
@@ -63,6 +64,8 @@ pub mod imp {
         agenda_view: TemplateChild<AgendaView>,
         #[template_child]
         event_creation_dialog: TemplateChild<EventCreationDialog>,
+        #[template_child]
+        event_details_dialog: TemplateChild<EventDetailsDialog>,
         #[template_child]
         calendar_management_dialog: TemplateChild<CalendarManagementDialog>,
         #[template_child]
@@ -480,6 +483,11 @@ pub mod imp {
             self.obj().notify_styling();
         }
 
+        pub(super) fn show_event_details(&self, event: &Event) {
+            self.event_details_dialog.set_event(Some(event));
+            self.event_details_dialog.present(Some(&*self.obj()));
+        }
+
         fn recalculate_calendar_colors_css(&self) {
             let manager = Application::default().manager();
             let calendars_model = manager.calendars_model().unwrap();
@@ -631,6 +639,10 @@ impl Window {
         glib::Object::builder()
             .property("application", application)
             .build()
+    }
+
+    pub fn show_event_details(&self, event: &Event) {
+        self.imp().show_event_details(event)
     }
 
     pub fn import_file(&self, file: gio::File) {

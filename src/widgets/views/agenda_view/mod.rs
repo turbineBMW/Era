@@ -8,7 +8,7 @@ use jiff::ToSpan;
 use crate::{
     Application,
     utils::{Date, TemplateCallbacks},
-    widgets::{event_details_dialog::EventDetailsDialog, window::Styling},
+    widgets::{Window, window::Styling},
 };
 
 mod agenda_view_row;
@@ -188,7 +188,6 @@ mod imp {
 
         #[template_callback]
         fn open_event_details(&self, item: u32) {
-            let obj = self.obj();
             let event = self
                 .events
                 .model()
@@ -197,8 +196,9 @@ mod imp {
                 .unwrap()
                 .downcast::<Event>()
                 .unwrap();
-            let dialog = EventDetailsDialog::new(&event);
-            dialog.present(Some(&*obj));
+
+            let window = self.obj().root().and_downcast::<Window>().unwrap();
+            window.show_event_details(&event);
         }
     }
 }

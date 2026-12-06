@@ -11,6 +11,7 @@ mod window;
 
 pub use self::{
     calendar_management_dialog::CalendarManagementDialog,
-    event_creation_dialog::EventCreationDialog, import_dialog::ImportDialog,
-    qr_code_dialog::QrCodeDialog, search_dialog::SearchDialog, sidebar::Sidebar, window::Window,
+    event_creation_dialog::EventCreationDialog, event_details_dialog::EventDetailsDialog,
+    import_dialog::ImportDialog, qr_code_dialog::QrCodeDialog, search_dialog::SearchDialog,
+    sidebar::Sidebar, window::Window,
 };

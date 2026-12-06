@@ -10,17 +10,19 @@ template $EventDetailsDialog: Adw.Dialog {
     "event-details-dialog",
   ]
 
+  map => $dialog_grab_focus(template);
+
   Adw.NavigationView navigation_view {
     Adw.NavigationPage {
       tag: "details";
       title: _("Event");
 
-      Adw.ToastOverlay details_toast_overlay {
+      Adw.ToastOverlay toast_overlay {
         Adw.ToolbarView {
           [top]
           Adw.HeaderBar {
             [start]
-            MenuButton {
+            MenuButton share {
               icon-name: "share-symbolic";
               tooltip-text: _("Share");
 
@@ -254,76 +256,9 @@ template $EventDetailsDialog: Adw.Dialog {
       }
     }
 
-    Adw.NavigationPage {
+    $EventEditorPage editor {
       tag: "editor";
-      title: _("Edit Event");
-
-      Adw.ToastOverlay editor_toast_overlay {
-        Adw.ToolbarView {
-          [top]
-          Adw.HeaderBar {
-            show-start-title-buttons: false;
-            show-end-title-buttons: false;
-            show-back-button: false;
-
-            [start]
-            Button cancel {
-              icon-name: "cross-symbolic";
-              tooltip-text: _("Cancel");
-              action-name: "navigation.pop";
-            }
-
-            [end]
-            $LoadingButton save {
-              icon-name: "object-select-symbolic";
-              tooltip-text: _("Save");
-              action-name: "event-details-dialog.save";
-
-              styles [
-                "suggested-action",
-              ]
-            }
-          }
-
-          content: Adw.PreferencesPage {
-            Adw.PreferencesGroup {
-              Adw.EntryRow name_entry {
-                title: _("Title");
-              }
-
-              Adw.EntryRow location_entry {
-                title: _("Location");
-              }
-
-              Adw.EntryRow conference_entry {
-                title: _("Conference");
-              }
-            }
-
-            // TODO: Improve the logic to accept calendar changes more often.
-            // A calendar change does not require editing ; instead it requires event removal right,
-            // and event creation right in the new calendar.
-            Adw.PreferencesGroup {
-              // visible: bind $both(
-              //   $both(
-              //     template.event as <Clepsydre.Event>.editable,
-              //     template.event as <Clepsydre.Event>.removable,
-              //   ) as <bool>,
-              //   template.event as <Clepsydre.Event>.calendar.event-creation-enabled,
-              // );
-              $CalendarComboRow calendar_choice {}
-            }
-
-            $TimeframePicker timeframe_picker {}
-
-            Adw.PreferencesGroup {
-              Adw.EntryRow description_entry {
-                title: _("Description");
-              }
-            }
-          };
-        }
-      }
+      event: bind template.event;
     }
   }
 }

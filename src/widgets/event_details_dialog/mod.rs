@@ -18,16 +18,18 @@ use crate::{
     utils::{self, EventPropertiesPreset, TemplateCallbacks},
     widgets::{
         QrCodeDialog,
-        components::{
-            CalendarComboRow, CalendarDisplayRow, ErrorDialog, LoadingButton, TimeframePicker,
-        },
+        components::{CalendarDisplayRow, ErrorDialog, LoadingButton},
     },
 };
 
 mod attendee_list_row;
 mod attendees_list_page;
+mod event_editor_page;
 
-use self::{attendee_list_row::AttendeeListRow, attendees_list_page::AttendeeListPage};
+use self::{
+    attendee_list_row::AttendeeListRow, attendees_list_page::AttendeeListPage,
+    event_editor_page::EventEditorPage,
+};
 
 mod imp {
     use super::*;
@@ -36,12 +38,15 @@ mod imp {
     #[template(file = "data/resources/ui/event_details_dialog/event_details_dialog.blp")]
     #[properties(wrapper_type = super::EventDetailsDialog)]
     pub struct EventDetailsDialog {
-        #[property(get, set = Self::set_event, nullable)]
+        #[property(get, set = Self::set_event, nullable, explicit_notify)]
         event: RefCell<Option<Event>>,
+
         #[template_child]
         navigation_view: TemplateChild<adw::NavigationView>,
         #[template_child]
-        details_toast_overlay: TemplateChild<adw::ToastOverlay>,
+        toast_overlay: TemplateChild<adw::ToastOverlay>,
+        #[template_child]
+        share: TemplateChild<gtk::MenuButton>,
         #[template_child]
         edit: TemplateChild<gtk::Button>,
         #[template_child]
@@ -49,23 +54,7 @@ mod imp {
         #[template_child]
         duplicate: TemplateChild<gtk::Button>,
         #[template_child]
-        editor_toast_overlay: TemplateChild<adw::ToastOverlay>,
-        #[template_child]
-        cancel: TemplateChild<gtk::Button>,
-        #[template_child]
-        save: TemplateChild<LoadingButton>,
-        #[template_child]
-        name_entry: TemplateChild<adw::EntryRow>,
-        #[template_child]
-        location_entry: TemplateChild<adw::EntryRow>,
-        #[template_child]
-        conference_entry: TemplateChild<adw::EntryRow>,
-        #[template_child]
-        calendar_choice: TemplateChild<CalendarComboRow>,
-        #[template_child]
-        timeframe_picker: TemplateChild<TimeframePicker>,
-        #[template_child]
-        description_entry: TemplateChild<adw::EntryRow>,
+        editor: TemplateChild<EventEditorPage>,
         #[template_child]
         qr_code_dialog: TemplateChild<QrCodeDialog>,
 
@@ -101,22 +90,6 @@ mod imp {
                 obj.imp().qr_code_dialog.present(Some(obj));
             });
 
-            klass.install_action("event-details-dialog.save", None, |obj, _, _| {
-                let imp = obj.imp();
-                spawn!(clone!(
-                    #[weak]
-                    imp,
-                    async move {
-                        imp.update_event().await;
-                    }
-                ));
-            });
-            klass.add_binding_action(
-                gdk::Key::S,
-                gdk::ModifierType::CONTROL_MASK,
-                "event-details-dialog.save",
-            );
-
             klass.install_action(
                 "event-details-dialog.show-error",
                 Some(&String::static_variant_type()),
@@ -136,7 +109,19 @@ mod imp {
     }
 
     #[glib::derived_properties]
-    impl ObjectImpl for EventDetailsDialog {}
+    impl ObjectImpl for EventDetailsDialog {
+        fn constructed(&self) {
+            self.parent_constructed();
+
+            self.obj().connect_closed(|obj| {
+                let imp = obj.imp();
+
+                imp.set_event(None);
+                imp.navigation_view.pop_to_tag("details");
+            });
+        }
+    }
+
     impl WidgetImpl for EventDetailsDialog {}
     impl AdwDialogImpl for EventDetailsDialog {}
 
@@ -152,52 +137,46 @@ mod imp {
                 old_event.disconnect(event_removal_handler);
             }
 
-            self.event.replace(event.clone());
+            self.toast_overlay.dismiss_all();
 
-            let Some(event) = event else {
-                return;
+            if let Some(event) = &event {
+                let event_removal_handler = event.connect_removed(clone!(
+                    #[weak(rename_to = imp)]
+                    self,
+                    move |_| {
+                        let obj = imp.obj().clone();
+                        let dialogs = obj
+                            .root()
+                            .unwrap()
+                            .downcast::<adw::ApplicationWindow>()
+                            .unwrap()
+                            .dialogs();
+                        let index = dialogs
+                            .iter::<adw::Dialog>()
+                            .position(|dialog| dialog.unwrap() == obj)
+                            .unwrap();
+                        let dialogs_to_remove: Vec<_> = dialogs
+                            .iter::<adw::Dialog>()
+                            .skip(index)
+                            .map(|dialog| dialog.unwrap())
+                            .collect();
+                        for dialog in dialogs_to_remove {
+                            dialog.close();
+                        }
+                    }
+                ));
+                self.event_removal_handler
+                    .replace(Some(event_removal_handler));
             };
 
-            let event_removal_handler = event.connect_removed(clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |_| {
-                    let obj = imp.obj().clone();
-                    let dialogs = obj
-                        .root()
-                        .unwrap()
-                        .downcast::<adw::ApplicationWindow>()
-                        .unwrap()
-                        .dialogs();
-                    let index = dialogs
-                        .iter::<adw::Dialog>()
-                        .position(|dialog| dialog.unwrap() == obj)
-                        .unwrap();
-                    let dialogs_to_remove: Vec<_> = dialogs
-                        .iter::<adw::Dialog>()
-                        .skip(index)
-                        .map(|dialog| dialog.unwrap())
-                        .collect();
-                    for dialog in dialogs_to_remove {
-                        dialog.close();
-                    }
-                }
-            ));
-            self.event_removal_handler
-                .replace(Some(event_removal_handler));
+            self.event.replace(event);
 
-            self.name_entry.connect_changed(clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |_| imp.update_save_action()
-            ));
-            self.timeframe_picker.connect_timeframe_notify(clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |_| imp.update_save_action()
-            ));
+            self.obj().notify_event();
+        }
 
-            self.update_save_action();
+        #[template_callback]
+        fn dialog_grab_focus(&self) {
+            self.obj().grab_focus();
         }
 
         #[template_callback]
@@ -324,7 +303,7 @@ mod imp {
             .await
             .unwrap();
 
-            self.details_toast_overlay.dismiss_all();
+            self.toast_overlay.dismiss_all();
             let toast = adw::Toast::new("Event exported");
             toast.set_button_label(Some("Open Folder"));
             toast.connect_button_clicked(move |_toast| {
@@ -335,7 +314,7 @@ mod imp {
                     let _ = OpenDirectoryRequest::default().send(&file.as_fd()).await;
                 });
             });
-            self.details_toast_overlay.add_toast(toast);
+            self.toast_overlay.add_toast(toast);
         }
 
         #[template_callback]
@@ -355,14 +334,14 @@ mod imp {
                 }
                 Err(error) => {
                     warn!("Failed to open map: {error}");
-                    self.editor_toast_overlay.dismiss_all();
+                    self.toast_overlay.dismiss_all();
 
                     let toast = adw::Toast::new("An error occurred");
                     toast.set_button_label(Some("Details"));
                     toast.set_action_name(Some("event-details-dialog.show-error"));
                     toast.set_action_target(Some(&error.to_string()));
 
-                    self.editor_toast_overlay.add_toast(toast);
+                    self.toast_overlay.add_toast(toast);
                 }
             }
         }
@@ -376,9 +355,9 @@ mod imp {
                 Ok(_) => {}
                 Err(err) => {
                     warn!("Failed to open file: {err}");
-                    self.details_toast_overlay.dismiss_all();
+                    self.toast_overlay.dismiss_all();
                     let toast = adw::Toast::new("The conference could not be opened");
-                    self.details_toast_overlay.add_toast(toast);
+                    self.toast_overlay.add_toast(toast);
                 }
             }
         }
@@ -391,196 +370,47 @@ mod imp {
             self.navigation_view.push(&attendees_list_page);
         }
 
-        fn update_save_action(&self) {
-            let name = self.name_entry.text();
-            let timeframe = self.timeframe_picker.timeframe();
-
-            let name_is_empty = name.trim().is_empty();
-            let timeframe_is_invalid = timeframe.is_none();
-
-            let is_invalid = name_is_empty || timeframe_is_invalid;
-            let enabled = !is_invalid;
-            self.obj()
-                .action_set_enabled("event-details-dialog.save", enabled);
-        }
-
         #[template_callback]
         fn edit(&self) {
-            let event = self.obj().event().expect("event should be initialized");
-            let timeframe = event.timeframe();
-            let all_day = timeframe.is_all_day();
-            let start = timeframe.start();
-            let end = timeframe.end();
-
-            self.name_entry.set_text(&event.name());
-            self.location_entry.set_text(&event.location());
-            self.conference_entry.set_text(&event.conference());
-            self.timeframe_picker.set_data(all_day, &start, &end);
-            self.calendar_choice
-                .set_selected_calendar(&event.calendar());
-            self.description_entry.set_text(&event.description());
-
             self.navigation_view.push_by_tag("editor");
-
-            self.name_entry.grab_focus();
-        }
-
-        async fn update_event(&self) {
-            self.cancel.set_sensitive(false);
-            self.save.set_is_loading(true);
-            self.name_entry.set_sensitive(false);
-            self.location_entry.set_sensitive(false);
-            self.conference_entry.set_sensitive(false);
-            self.description_entry.set_sensitive(false);
-
-            let event = self.obj().event().expect("event should be initialized");
-
-            let name = self.name_entry.text();
-            let description = self.description_entry.text();
-            let location = self.location_entry.text();
-            let conference = self.conference_entry.text();
-            let timeframe = self.timeframe_picker.timeframe().expect(
-                "A timeframe should be set if the user was able to activate the event update",
-            );
-
-            let old_name = event.name();
-            let old_description = event.description();
-            let old_location = event.location();
-            let old_conference = event.conference();
-            let old_timeframe = event.timeframe();
-
-            let calendar = self.calendar_choice.selected_calendar();
-
-            if calendar == event.calendar() {
-                let maybe_name = if name.trim() == old_name.trim() {
-                    None
-                } else {
-                    Some(name.trim())
-                };
-                let maybe_description = if description.trim() == old_description.trim() {
-                    None
-                } else {
-                    Some(description.trim())
-                };
-                let maybe_location = if location.trim() == old_location.trim() {
-                    None
-                } else {
-                    Some(location.trim())
-                };
-                let maybe_conference = if conference.trim() == old_conference.trim() {
-                    None
-                } else {
-                    Some(conference.trim())
-                };
-                let maybe_timeframe = if timeframe.equal(&old_timeframe) {
-                    None
-                } else {
-                    Some(&timeframe)
-                };
-
-                match event
-                    .try_update_future(
-                        maybe_name,
-                        maybe_description,
-                        maybe_location,
-                        maybe_conference,
-                        maybe_timeframe,
-                    )
-                    .await
-                {
-                    Ok(()) => {
-                        debug!("Event updated: {}", event.uri());
-                        let _ = self.navigation_view.pop();
-                    }
-                    Err(error) => {
-                        warn!("Failed to create event: {error}");
-                        self.editor_toast_overlay.dismiss_all();
-
-                        let toast = adw::Toast::new("An error occurred");
-                        toast.set_button_label(Some("Details"));
-                        toast.set_action_name(Some("event-details-dialog.show-error"));
-                        toast.set_action_target(Some(&error.message()));
-
-                        self.editor_toast_overlay.add_toast(toast);
-                    }
-                }
-            } else {
-                match calendar
-                    .try_create_event_future(
-                        &name,
-                        &description,
-                        &location,
-                        &conference,
-                        &timeframe,
-                    )
-                    .await
-                {
-                    Ok(new_event) => {
-                        self.obj().set_event(Some(new_event));
-                        match event.try_remove_future().await {
-                            Ok(()) => {
-                                debug!("Event updated: {}", event.uri());
-                                let _ = self.navigation_view.pop();
-                            }
-                            Err(error) => {
-                                warn!("Failed to update event: {error}");
-                                self.editor_toast_overlay.dismiss_all();
-
-                                let toast = adw::Toast::new("An error occurred");
-                                toast.set_button_label(Some("Details"));
-                                toast.set_action_name(Some("event-details-dialog.show-error"));
-                                toast.set_action_target(Some(&error.message()));
-
-                                self.editor_toast_overlay.add_toast(toast);
-                            }
-                        };
-                    }
-                    Err(error) => {
-                        warn!("Failed to update event: {error}");
-                        self.editor_toast_overlay.dismiss_all();
-
-                        let toast = adw::Toast::new("An error occurred");
-                        toast.set_button_label(Some("Details"));
-                        toast.set_action_name(Some("event-details-dialog.show-error"));
-                        toast.set_action_target(Some(&error.message()));
-
-                        self.editor_toast_overlay.add_toast(toast);
-                    }
-                }
-            }
-
-            self.cancel.set_sensitive(true);
-            self.save.set_is_loading(false);
-            self.name_entry.set_sensitive(true);
-            self.location_entry.set_sensitive(true);
-            self.conference_entry.set_sensitive(true);
-            self.description_entry.set_sensitive(true);
         }
 
         #[template_callback]
         async fn remove(&self) {
+            let obj = self.obj();
+
+            self.toast_overlay.dismiss_all();
+
+            obj.set_can_close(false);
+            self.share.set_sensitive(false);
             self.remove.set_is_loading(true);
             self.edit.set_sensitive(false);
             self.duplicate.set_sensitive(false);
-            let event = self.obj().event().expect("event should be initialized");
+
+            let event = obj.event().expect("event should be initialized");
+
             match event.try_remove_future().await {
                 Ok(()) => {
                     debug!("Event removed: {}", event.uri());
+                    obj.force_close();
                 }
                 Err(error) => {
                     warn!("Failed to remove event: {}", error);
-                    self.editor_toast_overlay.dismiss_all();
+
                     let toast = adw::Toast::new("An error occurred");
                     toast.set_button_label(Some("Details"));
                     toast.set_action_name(Some("event-details-dialog.show-error"));
                     toast.set_action_target(Some(&error.message()));
-                    self.editor_toast_overlay.add_toast(toast);
 
-                    self.remove.set_is_loading(false);
-                    self.edit.set_sensitive(true);
-                    self.duplicate.set_sensitive(true);
+                    self.toast_overlay.add_toast(toast);
                 }
             }
+
+            obj.set_can_close(true);
+            self.share.set_sensitive(true);
+            self.remove.set_is_loading(false);
+            self.edit.set_sensitive(true);
+            self.duplicate.set_sensitive(true);
         }
 
         #[template_callback]
@@ -651,10 +481,4 @@ glib::wrapper! {
     pub struct EventDetailsDialog(ObjectSubclass<imp::EventDetailsDialog>)
         @extends gtk::Widget, adw::Dialog,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget, gtk::ShortcutManager;
-}
-
-impl EventDetailsDialog {
-    pub fn new(event: &Event) -> Self {
-        glib::Object::builder().property("event", event).build()
-    }
 }
