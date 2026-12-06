@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: era main\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/TitouanReal/era/issues/\n"
-"POT-Creation-Date: 2026-11-04 18:13+0000\n"
-"PO-Revision-Date: 2026-11-13 09:28+0800\n"
+"POT-Creation-Date: 2026-11-13 17:48+0000\n"
+"PO-Revision-Date: 2026-12-06 08:55+0800\n"
 "Last-Translator: lumingzh <lumingzh@qq.com>\n"
 "Language-Team: Chinese (China) <i18n-zh@googlegroups.com>\n"
 "Language: zh_CN\n"
@@ -517,7 +517,7 @@ msgstr "管理日历"
 msgid "No events on this day"
 msgstr "这天没有事件"
 
-#: data/resources/ui/views/agenda_view/agenda_view.blp:89
+#: data/resources/ui/views/agenda_view/agenda_view.blp:106
 #: data/resources/ui/views/month_view/month_view_floating_controls.blp:19
 #: data/resources/ui/views/year_view/year_view_floating_controls.blp:19
 #: data/resources/ui/window.blp:82 data/resources/ui/window.blp:141
@@ -777,6 +777,15 @@ msgstr "第 {day_count} 天/共 {day_count} 天"
 #, rust-format
 msgid "Day {day_index}/{day_count}"
 msgstr "第 {day_index} 天/共 {day_count} 天"
+
+#. Translators: Used in the agenda view as a header for the list of events that overlap
+#. with a day. %A is the full weekday name. %b is the abbreviated month name. {day} is
+#. the day number.
+#. Example: Saturday, Nov 11
+#: src/widgets/views/agenda_view/mod.rs:169
+#, rust-format
+msgid "%A – %b {day}"
+msgstr "%m月{day}日 – %A"
 
 #: src/widgets/window.rs:559
 msgid "%Y"
