@@ -658,8 +658,8 @@ mod imp {
 
             let first_row_index = self.first_row_index.get();
 
-            let rows_above_view = (self.scroll_offset.get() / row_height).ceil() as usize;
-            let first_visible_row_index = (first_row_index + rows_above_view) % NB_ROWS;
+            let rows_fully_above_view = (self.scroll_offset.get() / row_height).floor() as usize;
+            let first_visible_row_index = (first_row_index + rows_fully_above_view) % NB_ROWS;
             let new_date = Date::from(
                 jiff::civil::Date::new(rows[first_visible_row_index].year() as i16, 1, 1).unwrap(),
             );

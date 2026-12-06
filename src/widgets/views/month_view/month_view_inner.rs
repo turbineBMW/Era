@@ -1542,8 +1542,9 @@ mod imp {
 
             let first_cell_index = self.first_cell_index.get();
 
-            let rows_above_view = (self.scroll_offset.get() / row_height).ceil() as usize;
-            let first_visible_cell_index = (first_cell_index + rows_above_view * 7) % NB_CELLS;
+            let rows_fully_above_view = (self.scroll_offset.get() / row_height).floor() as usize;
+            let first_visible_cell_index =
+                (first_cell_index + rows_fully_above_view * 7) % NB_CELLS;
             let last_cell_of_first_visible_row = (first_visible_cell_index + 6) % NB_CELLS;
             let new_date = cells[last_cell_of_first_visible_row].date();
 
