@@ -173,10 +173,6 @@ mod imp {
             self.calendar_choice.set_sensitive(unlocked);
             self.timeframe_picker.set_sensitive(unlocked);
             self.description.set_sensitive(unlocked);
-
-            if unlocked {
-                self.name.grab_focus();
-            }
         }
 
         async fn update_event(&self) {
@@ -210,7 +206,7 @@ mod imp {
             let old_conference = event.conference();
             let old_timeframe = event.timeframe();
 
-            if calendar == event.calendar() {
+            let result: Result<(), glib::Error> = if calendar == event.calendar() {
                 let maybe_name = if name.trim() == old_name.trim() {
                     None
                 } else {
@@ -237,7 +233,7 @@ mod imp {
                     Some(&timeframe)
                 };
 
-                match event
+                event
                     .try_update_future(
                         maybe_name,
                         maybe_description,
@@ -246,27 +242,6 @@ mod imp {
                         maybe_timeframe,
                     )
                     .await
-                {
-                    Ok(()) => {
-                        debug!("Event updated: {}", event.uri());
-                        if let Some(navigation_view) = obj
-                            .ancestor(adw::NavigationView::static_type())
-                            .and_downcast::<adw::NavigationView>()
-                        {
-                            navigation_view.pop();
-                        }
-                    }
-                    Err(error) => {
-                        warn!("Failed to create event: {error}");
-
-                        let toast = adw::Toast::new("An error occurred");
-                        toast.set_button_label(Some("Details"));
-                        toast.set_action_name(Some("event-editor.show-error"));
-                        toast.set_action_target(Some(&error.message()));
-
-                        self.toast_overlay.add_toast(toast);
-                    }
-                }
             } else {
                 match calendar
                     .try_create_event_future(
@@ -286,42 +261,35 @@ mod imp {
                             .unwrap();
                         details_dialog.set_event(Some(new_event));
 
-                        match event.try_remove_future().await {
-                            Ok(()) => {
-                                debug!("Event updated: {}", event.uri());
-                                if let Some(navigation_view) = obj
-                                    .ancestor(adw::NavigationView::static_type())
-                                    .and_downcast::<adw::NavigationView>()
-                                {
-                                    navigation_view.pop();
-                                }
-                            }
-                            Err(error) => {
-                                warn!("Failed to update event: {error}");
-
-                                let toast = adw::Toast::new("An error occurred");
-                                toast.set_button_label(Some("Details"));
-                                toast.set_action_name(Some("event-editor.show-error"));
-                                toast.set_action_target(Some(&error.message()));
-
-                                self.toast_overlay.add_toast(toast);
-                            }
-                        };
+                        event.try_remove_future().await
                     }
-                    Err(error) => {
-                        warn!("Failed to update event: {error}");
-
-                        let toast = adw::Toast::new("An error occurred");
-                        toast.set_button_label(Some("Details"));
-                        toast.set_action_name(Some("event-editor.show-error"));
-                        toast.set_action_target(Some(&error.message()));
-
-                        self.toast_overlay.add_toast(toast);
-                    }
+                    Err(error) => Err(error),
                 }
-            }
+            };
 
             self.set_locked(false);
+
+            if let Err(error) = result {
+                warn!("Failed to update event: {error}");
+
+                let toast = adw::Toast::new("An error occurred");
+                toast.set_button_label(Some("Details"));
+                toast.set_action_name(Some("event-editor.show-error"));
+                toast.set_action_target(Some(&error.message()));
+
+                self.toast_overlay.add_toast(toast);
+
+                self.name.grab_focus();
+            } else {
+                debug!("Event updated: {}", event.uri());
+
+                if let Some(navigation_view) = obj
+                    .ancestor(adw::NavigationView::static_type())
+                    .and_downcast::<adw::NavigationView>()
+                {
+                    navigation_view.pop();
+                }
+            }
         }
     }
 }
