@@ -45,7 +45,7 @@ template $EventCreationDialog: Adw.Dialog {
             Button cancel {
               icon-name: "cross-symbolic";
               tooltip-text: _("Cancel");
-              action-name: "window.close";
+              clicked => $cancel(template);
             }
 
             [end]
@@ -64,6 +64,7 @@ template $EventCreationDialog: Adw.Dialog {
             Adw.PreferencesGroup {
               Adw.EntryRow name {
                 title: _("Name");
+                changed => $update_save_action(template);
               }
 
               Adw.EntryRow location {

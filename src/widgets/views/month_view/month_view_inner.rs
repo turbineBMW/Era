@@ -1127,7 +1127,7 @@ mod imp {
                 return;
             };
 
-            let (start, end) = if anchor.to_jiff() < hover.to_jiff() {
+            let (jiff_start_date, jiff_end_date) = if anchor < hover {
                 (anchor.to_jiff(), hover.to_jiff())
             } else {
                 (hover.to_jiff(), anchor.to_jiff())
@@ -1142,15 +1142,16 @@ mod imp {
                 .identifier();
             let jiff_tz = jiff::tz::TimeZone::get(&tzid).unwrap();
 
+            let jiff_start = jiff_start_date
+                .at(12, 0, 0, 0)
+                .to_zoned(jiff_tz.clone())
+                .unwrap();
+            let jiff_end = jiff_end_date.at(12, 0, 0, 0).to_zoned(jiff_tz).unwrap();
+
             let preset = EventPropertiesPreset {
                 all_day: true,
-                start: start.to_zoned(jiff_tz.clone()).unwrap().to_string(),
-                end: end
-                    .tomorrow()
-                    .unwrap()
-                    .to_zoned(jiff_tz)
-                    .unwrap()
-                    .to_string(),
+                start: jiff_start.to_string(),
+                end: jiff_end.to_string(),
                 ..Default::default()
             };
 

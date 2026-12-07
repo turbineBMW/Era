@@ -9,9 +9,10 @@ template $DateTimePickerGroup: Adw.PreferencesGroup {
   Adw.EntryRow time {
     title: bind template.time-title;
     visible: bind template.date-only inverted;
+    input-purpose: number;
 
     EventControllerFocus row_focus {
-      notify::contains-focus => $maybe_parse_time(template);
+      notify::contains-focus => $maybe_commit_time(template);
     }
 
     MenuButton {
@@ -19,8 +20,12 @@ template $DateTimePickerGroup: Adw.PreferencesGroup {
       valign: center;
       tooltip-text: _("Edit Time");
 
+      styles [
+        "flat",
+      ]
+
       EventControllerFocus button_focus {
-        notify::contains-focus => $maybe_parse_time(template);
+        notify::contains-focus => $maybe_commit_time(template);
       }
 
       popover: Popover popover {
@@ -48,10 +53,11 @@ template $DateTimePickerGroup: Adw.PreferencesGroup {
                 orientation: vertical;
 
                 adjustment: Adjustment hour {
+                  lower: 0;
                   upper: 23;
+                  value: 0;
                   step-increment: 1;
                   page-increment: 5;
-                  value-changed => $update_date_time_from_spinner(template);
                 };
 
                 output => $format_spin_time(template);
@@ -66,30 +72,16 @@ template $DateTimePickerGroup: Adw.PreferencesGroup {
                 orientation: vertical;
 
                 adjustment: Adjustment minute {
+                  lower: 0;
                   upper: 59;
+                  value: 0;
                   step-increment: 1;
                   page-increment: 10;
-                  value-changed => $update_date_time_from_spinner(template);
                 };
 
                 output => $format_spin_time(template);
               }
             }
-
-            // Adw.ToggleGroup period_toggle_group {
-            //   visible: false;
-            //   valign: center;
-            //   active-name: "am";
-            //   Adw.Toggle {
-            //     label: _("AM");
-            //     name: "am";
-            //   }
-            //   Adw.Toggle {
-            //     label: _("PM");
-            //     name: "pm";
-            //   }
-            // notify::active => $on_period_toggle_group_active_changed_cb();
-            // }
           }
 
           Button {
@@ -103,14 +95,39 @@ template $DateTimePickerGroup: Adw.PreferencesGroup {
           }
         }
       };
+    }
+  }
 
-      accessibility {
-        label: _("Edit Time");
+  Adw.ActionRow ambiguity_row {
+    title: _("Repeated Local Time");
+    subtitle: _("Choose the intended occurrence of this time, which repeats when clocks move back");
+
+    [suffix]
+    Adw.ToggleGroup ambiguous {
+      valign: center;
+      active-name: "earlier";
+      homogeneous: true;
+
+      Adw.Toggle {
+        name: "earlier";
+        label: _("First occurrence");
       }
 
-      styles [
-        "flat",
-      ]
+      Adw.Toggle {
+        name: "later";
+        label: _("Second occurrence");
+      }
     }
+  }
+
+  Label gap {
+    label: _("This local time doesn’t exist because clocks move forward when daylight saving time begins");
+    wrap: true;
+    xalign: 0;
+    margin-top: 6;
+
+    styles [
+      "error",
+    ]
   }
 }

@@ -50,6 +50,7 @@ mod imp {
 
             klass.install_action("create-event-dialog.save", None, |obj, _, _| {
                 let imp = obj.imp();
+
                 spawn!(clone!(
                     #[weak]
                     imp,
@@ -82,24 +83,7 @@ mod imp {
         }
     }
 
-    impl ObjectImpl for EventCreationDialog {
-        fn constructed(&self) {
-            self.parent_constructed();
-
-            self.name.connect_changed(clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |_| imp.update_save_action()
-            ));
-            self.timeframe_picker.connect_timeframe_notify(clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |_| imp.update_save_action()
-            ));
-
-            self.update_save_action();
-        }
-    }
+    impl ObjectImpl for EventCreationDialog {}
 
     impl WidgetImpl for EventCreationDialog {}
     impl AdwDialogImpl for EventCreationDialog {}
@@ -142,20 +126,9 @@ mod imp {
             .expect("Failed to create glib::DateTime");
 
             self.timeframe_picker
-                .set_data(preset.all_day, &glib_start, &glib_end);
-        }
+                .set_data(preset.all_day, glib_start, glib_end);
 
-        fn update_save_action(&self) {
-            let name = self.name.text();
-            let timeframe = self.timeframe_picker.timeframe();
-
-            let name_is_empty = name.trim().is_empty();
-            let timeframe_is_invalid = timeframe.is_none();
-
-            let is_invalid = name_is_empty || timeframe_is_invalid;
-            let enabled = !is_invalid;
-            self.obj()
-                .action_set_enabled("create-event-dialog.save", enabled);
+            self.update_save_action();
         }
 
         #[template_callback]
@@ -163,45 +136,53 @@ mod imp {
             self.name.grab_focus();
         }
 
-        #[template_callback(function)]
-        fn invalid_schedule(schedule_type: &str, start: DateTime, end: DateTime) -> bool {
-            if schedule_type == "all-day" {
-                let start_date =
-                    DateTime::from_utc(start.year(), start.month(), start.day_of_month(), 0, 0, 0.)
-                        .expect("Date should be valid");
-                let end_date =
-                    DateTime::from_utc(end.year(), end.month(), end.day_of_month(), 0, 0, 0.)
-                        .expect("Date should be valid");
-                end_date < start_date
-            } else {
-                end < start
-            }
+        #[template_callback]
+        fn cancel(&self) {
+            self.obj().close();
+        }
+
+        #[template_callback]
+        fn update_save_action(&self) {
+            let name = self.name.text();
+
+            let enabled = !name.trim().is_empty();
+
+            self.obj()
+                .action_set_enabled("create-event-dialog.save", enabled);
         }
 
         async fn create_event(&self) {
+            let obj = self.obj();
+
+            self.create.grab_focus();
+            self.timeframe_picker.commit();
             self.toast_overlay.dismiss_all();
-            self.cancel.set_sensitive(false);
-            self.create.set_is_loading(true);
-            self.name.set_sensitive(false);
-            self.location.set_sensitive(false);
-            self.conference.set_sensitive(false);
-            self.calendar_choice.set_sensitive(false);
-            self.description.set_sensitive(false);
 
-            let calendar: Calendar = self
-                .calendar_choice
-                .selected_item()
-                .expect("There should be a selected item")
-                .downcast()
-                .expect("Selected item should be a Calendar");
-
+            let calendar: Calendar = self.calendar_choice.selected_calendar();
             let name = self.name.text();
             let description = self.description.text();
             let location = self.location.text();
             let conference = self.conference.text();
-            let timeframe = self.timeframe_picker.timeframe().expect(
-                "A timeframe should be set if the user was able to activate the event creation",
-            );
+            let timeframe = self.timeframe_picker.timeframe();
+
+            assert!(!name.trim().is_empty());
+
+            let Some(timeframe) = timeframe else {
+                let toast = adw::Toast::new("The timeframe is invalid");
+                self.toast_overlay.add_toast(toast);
+                return;
+            };
+
+            obj.set_can_close(false);
+            obj.action_set_enabled("create-event-dialog.save", false);
+            self.create.set_is_loading(true);
+            self.cancel.set_sensitive(false);
+            self.name.set_sensitive(false);
+            self.location.set_sensitive(false);
+            self.conference.set_sensitive(false);
+            self.calendar_choice.set_sensitive(false);
+            self.timeframe_picker.set_sensitive(false);
+            self.description.set_sensitive(false);
 
             match calendar
                 .try_create_event_future(
@@ -215,11 +196,10 @@ mod imp {
             {
                 Ok(event) => {
                     debug!("Event created: {}", event.uri());
-                    self.obj().close();
+                    self.obj().force_close();
                 }
                 Err(error) => {
                     warn!("Failed to create event: {error}");
-                    self.toast_overlay.dismiss_all();
 
                     let toast = adw::Toast::new("An error occurred");
                     toast.set_button_label(Some("Details"));
@@ -230,12 +210,15 @@ mod imp {
                 }
             }
 
+            obj.set_can_close(true);
+            obj.action_set_enabled("create-event-dialog.save", true);
             self.cancel.set_sensitive(true);
             self.create.set_is_loading(false);
             self.name.set_sensitive(true);
             self.location.set_sensitive(true);
             self.conference.set_sensitive(true);
             self.calendar_choice.set_sensitive(true);
+            self.timeframe_picker.set_sensitive(true);
             self.description.set_sensitive(true);
         }
     }

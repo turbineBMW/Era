@@ -30,17 +30,17 @@ mod imp {
         #[template_child]
         save: TemplateChild<LoadingButton>,
         #[template_child]
-        name_entry: TemplateChild<adw::EntryRow>,
+        name: TemplateChild<adw::EntryRow>,
         #[template_child]
-        location_entry: TemplateChild<adw::EntryRow>,
+        location: TemplateChild<adw::EntryRow>,
         #[template_child]
-        conference_entry: TemplateChild<adw::EntryRow>,
+        conference: TemplateChild<adw::EntryRow>,
         #[template_child]
         calendar_choice: TemplateChild<CalendarComboRow>,
         #[template_child]
         timeframe_picker: TemplateChild<TimeframePicker>,
         #[template_child]
-        description_entry: TemplateChild<adw::EntryRow>,
+        description: TemplateChild<adw::EntryRow>,
     }
 
     #[glib::object_subclass]
@@ -56,7 +56,6 @@ mod imp {
 
             klass.install_action("event-editor.save", None, |obj, _, _| {
                 let imp = obj.imp();
-                imp.unlock(false);
 
                 spawn!(clone!(
                     #[weak]
@@ -104,12 +103,20 @@ mod imp {
                 let start = timeframe.start();
                 let end = timeframe.end();
 
-                imp.name_entry.set_text(&event.name());
-                imp.location_entry.set_text(&event.location());
-                imp.conference_entry.set_text(&event.conference());
-                imp.timeframe_picker.set_data(all_day, &start, &end);
+                let end = if all_day {
+                    end.add_days(-1).unwrap()
+                } else {
+                    end
+                };
+
+                imp.name.set_text(&event.name());
+                imp.location.set_text(&event.location());
+                imp.conference.set_text(&event.conference());
+                imp.timeframe_picker.set_data(all_day, start, end);
                 imp.calendar_choice.set_selected_calendar(&event.calendar());
-                imp.description_entry.set_text(&event.description());
+                imp.description.set_text(&event.description());
+
+                imp.update_save_action();
             });
         }
     }
@@ -130,79 +137,78 @@ mod imp {
             self.obj().notify_event();
         }
 
-        fn unlock(&self, unlock: bool) {
+        #[template_callback]
+        fn update_save_action(&self) {
+            let name = self.name.text();
+
+            let enabled = !name.trim().is_empty();
+
+            self.obj().action_set_enabled("event-editor.save", enabled);
+        }
+
+        fn set_locked(&self, locked: bool) {
             let obj = self.obj();
+            let unlocked = !locked;
 
             if let Some(dialog) = obj
                 .ancestor(adw::Dialog::static_type())
                 .and_downcast::<adw::Dialog>()
             {
-                dialog.set_can_close(unlock);
+                dialog.set_can_close(unlocked);
             }
 
             if let Some(navigation_view) = obj
                 .ancestor(adw::NavigationView::static_type())
                 .and_downcast::<adw::NavigationView>()
             {
-                navigation_view.action_set_enabled("navigation.pop", unlock);
+                navigation_view.action_set_enabled("navigation.pop", unlocked);
             }
 
-            obj.action_set_enabled("event-editor.save", unlock);
-            obj.set_can_pop(unlock);
-            self.save.set_is_loading(!unlock);
-            self.name_entry.set_sensitive(unlock);
-            self.location_entry.set_sensitive(unlock);
-            self.conference_entry.set_sensitive(unlock);
-            self.calendar_choice.set_sensitive(unlock);
-            self.timeframe_picker.set_sensitive(unlock);
-            self.description_entry.set_sensitive(unlock);
+            obj.action_set_enabled("event-editor.save", unlocked);
+            obj.set_can_pop(unlocked);
+            self.save.set_is_loading(locked);
+            self.name.set_sensitive(unlocked);
+            self.location.set_sensitive(unlocked);
+            self.conference.set_sensitive(unlocked);
+            self.calendar_choice.set_sensitive(unlocked);
+            self.timeframe_picker.set_sensitive(unlocked);
+            self.description.set_sensitive(unlocked);
 
-            if unlock {
-                self.name_entry.grab_focus();
+            if unlocked {
+                self.name.grab_focus();
             }
-        }
-
-        #[template_callback]
-        fn remove_name_error_style(&self) {
-            self.name_entry.remove_css_class("error");
         }
 
         async fn update_event(&self) {
             let obj = self.obj();
 
-            self.unlock(false);
+            self.save.grab_focus();
+            self.timeframe_picker.commit();
             self.toast_overlay.dismiss_all();
 
             let event = obj.event().expect("event should be initialized");
-
-            let name = self.name_entry.text();
-            let description = self.description_entry.text();
-            let location = self.location_entry.text();
-            let conference = self.conference_entry.text();
+            let name = self.name.text();
+            let description = self.description.text();
+            let location = self.location.text();
+            let conference = self.conference.text();
             let timeframe = self.timeframe_picker.timeframe();
+            let calendar = self.calendar_choice.selected_calendar();
 
-            if name.trim().is_empty() {
-                let toast = adw::Toast::new("The name should not be empty");
-                self.toast_overlay.add_toast(toast);
-                self.unlock(true);
-                self.name_entry.add_css_class("error");
-                return;
-            }
+            assert!(!name.trim().is_empty());
 
             let Some(timeframe) = timeframe else {
                 let toast = adw::Toast::new("The timeframe is invalid");
                 self.toast_overlay.add_toast(toast);
-                self.unlock(true);
                 return;
             };
+
+            self.set_locked(true);
 
             let old_name = event.name();
             let old_description = event.description();
             let old_location = event.location();
             let old_conference = event.conference();
             let old_timeframe = event.timeframe();
-
-            let calendar = self.calendar_choice.selected_calendar();
 
             if calendar == event.calendar() {
                 let maybe_name = if name.trim() == old_name.trim() {
@@ -315,7 +321,7 @@ mod imp {
                 }
             }
 
-            self.unlock(true);
+            self.set_locked(false);
         }
     }
 }

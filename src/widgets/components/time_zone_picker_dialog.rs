@@ -5,15 +5,13 @@ use gio::ListStore;
 use glib::{GString, TimeZone, closure_local, subclass::Signal};
 use gtk::{Entry, FilterListModel};
 
-use crate::utils::TemplateCallbacks;
-
-use super::object_time_zone::ObjectTimeZone;
+use crate::utils::{ObjectTimeZone, TemplateCallbacks};
 
 mod imp {
     use super::*;
 
     #[derive(Debug, Default, gtk::CompositeTemplate, glib::Properties)]
-    #[template(file = "data/resources/ui/components/timeframe_picker/time_zone_picker_dialog.blp")]
+    #[template(file = "data/resources/ui/components/time_zone_picker_dialog.blp")]
     #[properties(wrapper_type = super::TimeZonePickerDialog)]
     pub struct TimeZonePickerDialog {
         #[template_child]

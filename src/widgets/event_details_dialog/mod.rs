@@ -381,13 +381,13 @@ mod imp {
 
             self.toast_overlay.dismiss_all();
 
+            let event = obj.event().expect("event should be initialized");
+
             obj.set_can_close(false);
             self.share.set_sensitive(false);
             self.remove.set_is_loading(true);
             self.edit.set_sensitive(false);
             self.duplicate.set_sensitive(false);
-
-            let event = obj.event().expect("event should be initialized");
 
             match event.try_remove_future().await {
                 Ok(()) => {

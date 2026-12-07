@@ -3,7 +3,7 @@ use jiff::ToSpan;
 use crate::utils::WeekDay;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, glib::Boxed)]
-#[boxed_type(name = "EraDate")]
+#[boxed_type(name = "EraDate", nullable)]
 pub struct Date(jiff::civil::Date);
 
 // jiff defaults Date to 0-0-0, which doesn't exist
@@ -53,6 +53,27 @@ impl From<&glib::DateTime> for Date {
     }
 }
 
+impl PartialOrd for Date {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Date {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.to_jiff().cmp(&other.to_jiff())
+    }
+}
+
+impl std::ops::Sub for Date {
+    type Output = i32;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        let span = self.to_jiff() - rhs.to_jiff();
+        span.get_days()
+    }
+}
+
 impl Date {
     pub fn year(&self) -> i32 {
         self.to_jiff().year() as i32
@@ -64,6 +85,12 @@ impl Date {
 
     pub fn day(&self) -> i32 {
         self.to_jiff().day() as i32
+    }
+
+    pub fn new(year: i32, month: i32, day: i32) -> Option<Self> {
+        jiff::civil::Date::new(year as i16, month as i8, day as i8)
+            .ok()
+            .map(Into::into)
     }
 
     pub fn to_jiff(self) -> jiff::civil::Date {
@@ -116,6 +143,13 @@ impl Date {
             0.0,
         )
         .unwrap()
+    }
+
+    pub fn format(&self, format: &str) -> Option<String> {
+        self.to_glib_date_time_utc()
+            .format(format)
+            .ok()
+            .map(Into::into)
     }
 
     pub fn previous_occurrence_of_weekday(&self, weekday: WeekDay) -> Self {
