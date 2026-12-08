@@ -9,7 +9,7 @@ use gtk::{Adjustment, EventControllerFocus, Popover, SpinButton, Widget};
 
 use crate::utils::Date;
 
-use super::{date_picker_row::DatePickerRow, time_zone_picker_dialog::TimeZonePickerDialog};
+use super::{DatePickerRow, TimeZonePickerDialog};
 
 #[derive(Debug, PartialEq, Eq)]
 enum Mode {

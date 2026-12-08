@@ -15,5 +15,5 @@ pub use self::{
     color_stripe::ColorStripe, date_picker_row::DatePickerRow,
     date_time_picker_group::DateTimePickerGroup, error_dialog::ErrorDialog,
     loading_bin::LoadingBin, loading_button::LoadingButton, loading_button_row::LoadingButtonRow,
-    timeframe_picker::TimeframePicker,
+    time_zone_picker_dialog::TimeZonePickerDialog, timeframe_picker::TimeframePicker,
 };
