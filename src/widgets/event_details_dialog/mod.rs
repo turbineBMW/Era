@@ -16,10 +16,7 @@ use crate::{
     spawn,
     system::ClockFormat,
     utils::{self, EventPropertiesPreset, TemplateCallbacks},
-    widgets::{
-        QrCodeDialog,
-        components::{CalendarDisplayRow, ErrorDialog, LoadingButton},
-    },
+    widgets::components::{CalendarDisplayRow, ErrorDialog, LoadingButton, QrCodeDialog},
 };
 
 mod attendee_list_row;

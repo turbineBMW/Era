@@ -7,6 +7,7 @@ mod error_dialog;
 mod loading_bin;
 mod loading_button;
 mod loading_button_row;
+mod qr_code_dialog;
 mod time_zone_picker_dialog;
 mod timeframe_picker;
 
@@ -15,5 +16,6 @@ pub use self::{
     color_stripe::ColorStripe, date_picker_row::DatePickerRow,
     date_time_picker_group::DateTimePickerGroup, error_dialog::ErrorDialog,
     loading_bin::LoadingBin, loading_button::LoadingButton, loading_button_row::LoadingButtonRow,
-    time_zone_picker_dialog::TimeZonePickerDialog, timeframe_picker::TimeframePicker,
+    qr_code_dialog::QrCodeDialog, time_zone_picker_dialog::TimeZonePickerDialog,
+    timeframe_picker::TimeframePicker,
 };

@@ -8,11 +8,12 @@ mod imp {
     use super::*;
 
     #[derive(Debug, Default, gtk::CompositeTemplate, glib::Properties)]
-    #[template(file = "data/resources/ui/qr_code_dialog.blp")]
+    #[template(file = "data/resources/ui/components/qr_code_dialog.blp")]
     #[properties(wrapper_type = super::QrCodeDialog)]
     pub struct QrCodeDialog {
         #[property(get, set = Self::set_url, nullable, explicit_notify)]
         url: RefCell<String>,
+
         #[template_child]
         qr_code: TemplateChild<gtk::Picture>,
     }
