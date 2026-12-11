@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use adw::{prelude::*, subclass::prelude::*};
 use clepsydre::{Event, prelude::*};
@@ -41,6 +41,8 @@ mod imp {
         timeframe_picker: TemplateChild<TimeframePicker>,
         #[template_child]
         description: TemplateChild<adw::EntryRow>,
+
+        saving: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -56,6 +58,21 @@ mod imp {
 
             klass.install_action("event-editor.save", None, |obj, _, _| {
                 let imp = obj.imp();
+
+                if imp.saving.get() {
+                    return;
+                }
+
+                imp.toast_overlay.dismiss_all();
+                imp.timeframe_picker.commit();
+                if imp.timeframe_picker.timeframe().is_none() {
+                    let toast = adw::Toast::new("The timeframe is invalid");
+                    imp.toast_overlay.add_toast(toast);
+                    imp.name.grab_focus();
+                    return;
+                }
+
+                imp.set_locked(true);
 
                 spawn!(clone!(
                     #[weak]
@@ -141,7 +158,7 @@ mod imp {
         fn update_save_action(&self) {
             let name = self.name.text();
 
-            let enabled = !name.trim().is_empty();
+            let enabled = !self.saving.get() && !name.trim().is_empty();
 
             self.obj().action_set_enabled("event-editor.save", enabled);
         }
@@ -164,7 +181,8 @@ mod imp {
                 navigation_view.action_set_enabled("navigation.pop", unlocked);
             }
 
-            obj.action_set_enabled("event-editor.save", unlocked);
+            self.saving.set(locked);
+            self.update_save_action();
             obj.set_can_pop(unlocked);
             self.save.set_is_loading(locked);
             self.name.set_sensitive(unlocked);
@@ -178,27 +196,18 @@ mod imp {
         async fn update_event(&self) {
             let obj = self.obj();
 
-            self.save.grab_focus();
-            self.timeframe_picker.commit();
-            self.toast_overlay.dismiss_all();
-
             let event = obj.event().expect("event should be initialized");
             let name = self.name.text();
             let description = self.description.text();
             let location = self.location.text();
             let conference = self.conference.text();
-            let timeframe = self.timeframe_picker.timeframe();
+            let timeframe = self
+                .timeframe_picker
+                .timeframe()
+                .expect("Timeframe must have been validated before");
             let calendar = self.calendar_choice.selected_calendar();
 
             assert!(!name.trim().is_empty());
-
-            let Some(timeframe) = timeframe else {
-                let toast = adw::Toast::new("The timeframe is invalid");
-                self.toast_overlay.add_toast(toast);
-                return;
-            };
-
-            self.set_locked(true);
 
             let old_name = event.name();
             let old_description = event.description();
@@ -283,12 +292,15 @@ mod imp {
             } else {
                 debug!("Event updated: {}", event.uri());
 
-                if let Some(navigation_view) = obj
+                let navigation_view = obj
                     .ancestor(adw::NavigationView::static_type())
-                    .and_downcast::<adw::NavigationView>()
-                {
-                    navigation_view.pop();
-                }
+                    .unwrap()
+                    .downcast::<adw::NavigationView>()
+                    .unwrap();
+                navigation_view.pop();
+
+                let dialog = obj.ancestor(EventDetailsDialog::static_type()).unwrap();
+                dialog.grab_focus();
             }
         }
     }
