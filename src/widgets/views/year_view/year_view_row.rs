@@ -118,16 +118,20 @@ mod imp {
                     let minimum_width = cmp::max(
                         year_label_minimum_width,
                         cmp::max(separator_minimum_width, month_flow_box_minimum_width),
-                    );
+                    ) + SIDE_MARGIN * 2;
                     let natural_width = cmp::max(
                         year_label_natural_width,
                         cmp::max(separator_natural_width, month_flow_box_natural_width),
-                    );
+                    ) + SIDE_MARGIN * 2;
 
                     (minimum_width, natural_width, -1, -1)
                 }
                 gtk::Orientation::Vertical => {
-                    let for_size = for_size - SIDE_MARGIN * 2;
+                    let for_size = if for_size >= 0 {
+                        for_size - SIDE_MARGIN * 2
+                    } else {
+                        -1
+                    };
                     let (year_label_minimum_height, year_label_natural_height, ..) = self
                         .year_label
                         .measure(gtk::Orientation::Vertical, for_size);
