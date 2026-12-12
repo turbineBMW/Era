@@ -1,7 +1,6 @@
 use std::cell::{Cell, RefCell};
 
 use adw::{prelude::*, subclass::prelude::*};
-use gettextrs::gettext;
 use glib::{SignalHandlerId, clone};
 
 use crate::{Application, system::System, utils::TemplateCallbacks, widgets::window::Styling};
@@ -69,7 +68,6 @@ mod imp {
                 let imp = obj.imp();
                 imp.update_month(&Application::default().system());
                 imp.update_today();
-                imp.update_accessible_name();
             });
             obj.connect_styling_notify(|obj| obj.imp().update_styling());
 
@@ -106,12 +104,6 @@ mod imp {
     }
 
     impl WidgetImpl for YearViewCell {
-        fn root(&self) {
-            self.parent_root();
-            // GtkFlowBox has taken ownership of its focusable wrapper by this point.
-            self.update_accessible_name();
-        }
-
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
             let (grid_size, ..) = self.day_grid.measure(orientation, -1);
             let (heading_minimum, heading_natural, ..) =
@@ -162,22 +154,6 @@ mod imp {
     }
 
     impl YearViewCell {
-        fn update_accessible_name(&self) {
-            let obj = self.obj();
-            if obj.root().is_none() {
-                return;
-            }
-            let Some(item) = obj.parent().and_downcast::<gtk::FlowBoxChild>() else {
-                return;
-            };
-            let month = TemplateCallbacks::capitalized_month_name(self.month.get());
-            // TRANSLATORS: Accessible name of a month in the year view, e.g. “January 2026”.
-            let name = gettext("{month} {year}")
-                .replace("{month}", &month)
-                .replace("{year}", &self.year.get().to_string());
-            item.update_property(&[gtk::accessible::Property::Label(&name)]);
-        }
-
         fn update_month(&self, system: &System) {
             self.day_grid
                 .set_month(self.year.get(), self.month.get(), system.first_week_day());

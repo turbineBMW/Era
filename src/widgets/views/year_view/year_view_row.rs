@@ -1,9 +1,13 @@
-use std::{cell::Cell, cmp};
+use std::{
+    cell::{Cell, OnceCell},
+    cmp,
+};
 
 use adw::{prelude::*, subclass::prelude::*};
+use gettextrs::gettext;
 use glib::clone;
 
-use crate::{Application, widgets::window::Styling};
+use crate::{Application, utils::TemplateCallbacks, widgets::window::Styling};
 
 use super::YearViewCell;
 
@@ -17,7 +21,7 @@ mod imp {
     #[template(file = "data/resources/ui/views/year_view/year_view_row.blp")]
     #[properties(wrapper_type = super::YearViewRow)]
     pub struct YearViewRow {
-        #[property(get, set = Self::set_year)]
+        #[property(get, set = Self::set_year, construct, explicit_notify)]
         year: Cell<i32>,
         #[property(get, set = Self::set_styling, construct, builder(Styling::default()))]
         styling: Cell<Styling>,
@@ -28,6 +32,8 @@ mod imp {
         separator: TemplateChild<gtk::Separator>,
         #[template_child]
         month_flow_box: TemplateChild<gtk::FlowBox>,
+
+        months: OnceCell<[gtk::FlowBoxChild; 12]>,
     }
 
     #[glib::object_subclass]
@@ -54,16 +60,19 @@ mod imp {
             let obj = self.obj();
 
             let year = self.year.get();
-            for month in 1..=12 {
-                let cell = YearViewCell::new(year, month);
+            let months = std::array::from_fn(|index| {
+                let cell = YearViewCell::new(year, index as i32 + 1);
                 obj.bind_property("styling", &cell, "styling")
                     .sync_create()
                     .build();
-                obj.bind_property("year", &cell, "year")
-                    .sync_create()
-                    .build();
-                self.month_flow_box.append(&cell);
-            }
+                // The cell is constructed with the current year.
+                obj.bind_property("year", &cell, "year").build();
+                let child = gtk::FlowBoxChild::builder().child(&cell).build();
+                self.month_flow_box.append(&child);
+                child
+            });
+            self.months.set(months).unwrap();
+            self.update_month_labels();
 
             self.update_styling();
 
@@ -188,6 +197,7 @@ mod imp {
             let application = Application::default();
             let current_year = application.system().datetime().year();
             self.update_year_label_color(current_year);
+            self.update_month_labels();
 
             self.obj().notify_year();
         }
@@ -238,6 +248,23 @@ mod imp {
             }
         }
 
+        /// Names each month for assistive technologies, which skip its day numbers.
+        fn update_month_labels(&self) {
+            // Called during construction, before the months exist.
+            let Some(months) = self.months.get() else {
+                return;
+            };
+            let year = self.year.get().to_string();
+            // TRANSLATORS: Accessible name of a month in the year view, e.g. “January 2026”.
+            let format = gettext("{month} {year}");
+            for (month, child) in (1..).zip(months) {
+                let label = format
+                    .replace("{month}", &TemplateCallbacks::capitalized_month_name(month))
+                    .replace("{year}", &year);
+                child.update_property(&[gtk::accessible::Property::Label(&label)]);
+            }
+        }
+
         #[template_callback]
         fn get_year_label_narrow(&self) -> String {
             self.obj().year().to_string()
@@ -245,14 +272,10 @@ mod imp {
 
         #[template_callback]
         fn month_cell_clicked(&self, child: gtk::FlowBoxChild) {
-            let cell = child
-                .first_child()
-                .expect("Flow box child should have a child")
-                .downcast::<YearViewCell>()
-                .expect("The child of flow box child should be a month cell");
+            let month = child.index() + 1;
             let _ = self.obj().activate_action(
                 "win.push-month-view",
-                Some(&(cell.year(), cell.month(), 1).to_variant()),
+                Some(&(self.year.get(), month, 1).to_variant()),
             );
         }
     }
