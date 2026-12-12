@@ -1,7 +1,7 @@
-//! Copy effective font options for the shared number-metrics key.
+//! Effective font options of a Pango context, part of the shared number-metrics key.
 //!
-//! PangoCairo exposes this getter through its FFI, but not yet through a safe wrapper. Keep the
-//! options in the key: a context serial change alone must not reuse differently measured metrics.
+//! PangoCairo exposes this getter through its FFI only. A safe wrapper is in gtk-rs-core but not
+//! released yet.
 
 use adw::prelude::*;
 use gtk::{cairo, pango};

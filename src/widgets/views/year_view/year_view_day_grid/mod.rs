@@ -1,35 +1,45 @@
 use std::{
-    cell::{Cell, RefCell},
-    ops::Range,
+    cell::{Cell, Ref, RefCell},
     rc::Rc,
 };
 
 use adw::{prelude::*, subclass::prelude::*};
+use gtk::{graphene, pango};
 
 use crate::{utils::WeekDay, widgets::window::Styling};
 
-mod context;
 mod days;
-use days::{DayAttributes, GridGeometry, MonthText, NumberMetrics, StyleStamp};
+mod font_options;
+
+use days::{GridGeometry, NumberMetrics};
+
+/// The grid's text, laid out for its current typography.
+///
+/// The grid owns its layouts, like a label does, instead of using a label child. Typography is
+/// only known during layout, once CSS is up to date, and changing a child label then would queue
+/// another resize in the middle of the allocation.
+#[derive(Debug)]
+struct Layouts {
+    context_serial: u32,
+    geometry: GridGeometry,
+    /// Keeps the shared cache entry alive while this grid uses it.
+    _metrics: Rc<NumberMetrics>,
+    days: pango::Layout,
+    /// Today's number alone, drawn in the accent color over the gap left in `days`.
+    today: Option<pango::Layout>,
+}
 
 mod imp {
     use super::*;
 
-    #[derive(Debug, Default, gtk::CompositeTemplate)]
-    #[template(file = "data/resources/ui/views/year_view/year_view_day_grid.blp")]
+    #[derive(Debug, Default)]
     pub struct YearViewDayGrid {
-        #[template_child]
-        pub(super) days_label: TemplateChild<gtk::Label>,
-
-        pub(super) day_gap: Cell<i32>,
-        pub(super) day_ranges: RefCell<Vec<Range<u32>>>,
-        pub(super) today: Cell<Option<usize>>,
-        pub(super) accent_source: glib::WeakRef<gtk::Label>,
-        geometry: Cell<Option<GridGeometry>>,
-        applied_attributes: RefCell<Option<DayAttributes>>,
-        accent_update: RefCell<Option<gtk::TickCallbackId>>,
-        metrics: RefCell<Option<Rc<NumberMetrics>>>,
-        style_stamp: RefCell<Option<StyleStamp>>,
+        pub(super) month: Cell<Option<(i32, i32, WeekDay)>>,
+        pub(super) today: Cell<Option<i32>>,
+        pub(super) gap: Cell<i32>,
+        /// Never visible: its style provides today's color, and changing it redraws the grid.
+        pub(super) accent: RefCell<Option<adw::Bin>>,
+        layouts: RefCell<Option<Layouts>>,
     }
 
     #[glib::object_subclass]
@@ -39,59 +49,28 @@ mod imp {
         type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
-            klass.bind_template();
-        }
-
-        fn instance_init(obj: &glib::subclass::InitializingObject<Self>) {
-            obj.init_template();
+            klass.set_css_name("year-view-days");
+            klass.set_accessible_role(gtk::AccessibleRole::Presentation);
         }
     }
 
     impl ObjectImpl for YearViewDayGrid {
-        fn constructed(&self) {
-            self.parent_constructed();
-            self.obj()
-                .connect_scale_factor_notify(|obj| obj.imp().invalidate_style());
-        }
-
         fn dispose(&self) {
-            self.clear_style();
-            if self.days_label.is_bound() {
-                self.dispose_template();
+            if let Some(accent) = self.accent.take() {
+                accent.unparent();
             }
         }
     }
 
     impl WidgetImpl for YearViewDayGrid {
-        fn root(&self) {
-            self.parent_root();
-            self.invalidate_style();
-        }
-
         fn unroot(&self) {
-            self.clear_style();
+            // The widget's Pango context is dropped with its root.
+            self.layouts.take();
             self.parent_unroot();
         }
 
-        fn direction_changed(&self, previous_direction: gtk::TextDirection) {
-            self.parent_direction_changed(previous_direction);
-            self.invalidate_style();
-        }
-
-        fn system_setting_changed(&self, settings: &gtk::SystemSetting) {
-            self.parent_system_setting_changed(settings);
-            self.invalidate_style();
-        }
-
-        fn state_flags_changed(&self, flags: &gtk::StateFlags) {
-            self.parent_state_flags_changed(flags);
-            self.invalidate_style();
-        }
-
         fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
-            let geometry = self.sync_layout();
-            // Prepare the native label's size request after applying its tabs and attributes.
-            self.days_label.measure(orientation, -1);
+            let geometry = self.layouts().geometry;
             let size = match orientation {
                 gtk::Orientation::Horizontal => geometry.width(),
                 gtk::Orientation::Vertical => geometry.height(),
@@ -100,160 +79,163 @@ mod imp {
             (size, size, -1, -1)
         }
 
-        fn size_allocate(&self, width: i32, height: i32, _baseline: i32) {
-            // Fixed line height adds half a gap at both edges. Preserve the fractional offset
-            // (1.5 px in narrow mode) while only reserving the five gaps between the six rows.
-            let gap = self.day_gap.get();
-            let transform = gtk::gsk::Transform::new()
-                .translate(&gtk::graphene::Point::new(0.0, -(gap as f32) / 2.0));
-            self.days_label
-                .allocate(width, height + gap, -1, Some(transform));
+        fn size_allocate(&self, _width: i32, _height: i32, _baseline: i32) {
+            if let Some(accent) = self.accent.borrow().as_ref() {
+                accent.measure(gtk::Orientation::Horizontal, -1);
+                accent.measure(gtk::Orientation::Vertical, -1);
+                accent.allocate(0, 0, -1, None);
+            }
+        }
+
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let obj = self.obj();
+            let layouts = self.layouts();
+            let accent = self.accent.borrow();
+
+            // Place the text like a start-aligned label.
+            let (_, logical) = layouts.days.pixel_extents();
+            let x = match obj.direction() {
+                gtk::TextDirection::Rtl => obj.width() - logical.width(),
+                _ => 0,
+            } - logical.x();
+            // Each row's fixed height adds half a gap above its numbers.
+            let y = -layouts.geometry.gap() as f32 / 2.0;
+
+            snapshot.save();
+            snapshot.translate(&graphene::Point::new(x as f32, y));
+            snapshot.append_layout(&layouts.days, &obj.color());
+            if let (Some(today), Some(accent)) = (&layouts.today, &*accent) {
+                snapshot.append_layout(today, &accent.color());
+            }
+            snapshot.restore();
+
+            if let Some(accent) = &*accent {
+                // It draws nothing, but GTK only forwards its later redraws once it was drawn.
+                obj.snapshot_child(accent, snapshot);
+            }
         }
     }
 
     impl YearViewDayGrid {
-        pub(super) fn invalidate_style(&self) {
-            self.style_stamp.take();
-            self.obj().queue_resize();
+        /// Returns the layouts, rebuilding them if the typography or the gap changed.
+        fn layouts(&self) -> Ref<'_, Layouts> {
+            let context = self.obj().pango_context();
+            let is_current = self.layouts.borrow().as_ref().is_some_and(|layouts| {
+                layouts.days.context() == context
+                    && layouts.context_serial == context.serial()
+                    && layouts.geometry.gap() == self.gap.get()
+            });
+            if !is_current {
+                let metrics = NumberMetrics::shared(&context);
+                let geometry = GridGeometry::new(&metrics, self.gap.get());
+                let (days, today) = self.texts();
+                let layouts = Layouts {
+                    context_serial: context.serial(),
+                    geometry,
+                    _metrics: metrics,
+                    days: self.create_layout(geometry, &days),
+                    today: today.map(|today| self.create_layout(geometry, &today)),
+                };
+                self.layouts.replace(Some(layouts));
+            }
+            Ref::map(self.layouts.borrow(), |layouts| layouts.as_ref().unwrap())
+        }
+
+        fn create_layout(&self, geometry: GridGeometry, text: &str) -> pango::Layout {
+            let obj = self.obj();
+            let layout = obj.create_pango_layout(Some(text));
+            if obj.direction() == gtk::TextDirection::Rtl {
+                layout.set_alignment(pango::Alignment::Right);
+            }
+            layout.set_tabs(Some(&geometry.tabs()));
+            layout.set_attributes(Some(&geometry.attributes()));
+            layout
+        }
+
+        /// Returns the month's text without today, and today's number alone.
+        fn texts(&self) -> (String, Option<String>) {
+            let Some((year, month, week_start)) = self.month.get() else {
+                return (String::new(), None);
+            };
+            let today = self.today.get();
+            let days = days::month_text(year, month, week_start, |day| Some(day) != today);
+            let today =
+                today.map(|today| days::month_text(year, month, week_start, |day| day == today));
+            (days, today)
+        }
+
+        pub(super) fn update_texts(&self) {
+            if let Some(layouts) = self.layouts.borrow_mut().as_mut() {
+                let (days, today) = self.texts();
+                layouts.days.set_text(&days);
+                layouts.today = today.map(|today| self.create_layout(layouts.geometry, &today));
+            }
             self.obj().queue_draw();
         }
 
-        fn clear_style(&self) {
-            if let Some(update) = self.accent_update.take() {
-                update.remove();
-            }
-            self.style_stamp.take();
-            self.geometry.take();
-            self.metrics.take();
-        }
-
-        fn accent(&self) -> Option<gdk::RGBA> {
-            self.today.get()?;
-            Some(self.accent_source.upgrade()?.color())
-        }
-
-        pub(super) fn check_accent(&self) {
-            if self.today.get().is_none() || self.accent_update.borrow().is_some() {
-                return;
-            }
-            let applied_accent = self
-                .applied_attributes
-                .borrow()
-                .as_ref()
-                .and_then(DayAttributes::accent);
-            if applied_accent == self.accent() {
-                return;
-            }
-            // A color-only change can skip measurement. Keep painting the current attributes
-            // until the next update, when replacing them can safely request layout.
-            let update = self.obj().add_tick_callback(|obj, _| {
-                let imp = obj.imp();
-                imp.accent_update.take();
-                if let Some(geometry) = imp.geometry.get() {
-                    imp.sync_day_attributes(geometry);
+        pub(super) fn update_accent(&self) {
+            let obj = self.obj();
+            let mut accent = self.accent.borrow_mut();
+            match (self.today.get(), accent.as_ref()) {
+                (Some(_), None) => {
+                    let bin = adw::Bin::builder()
+                        .css_classes(["accent"])
+                        .can_target(false)
+                        .accessible_role(gtk::AccessibleRole::Presentation)
+                        .build();
+                    bin.set_parent(&*obj);
+                    *accent = Some(bin);
                 }
-                glib::ControlFlow::Break
-            });
-            self.accent_update.replace(Some(update));
-        }
-
-        fn sync_layout(&self) -> GridGeometry {
-            let stamp = StyleStamp::new(&self.days_label);
-            let previous = self.geometry.get();
-            let mut tabs_changed = false;
-            let geometry = match previous {
-                Some(geometry) if self.style_stamp.borrow().as_ref() == Some(&stamp) => geometry,
-                _ => {
-                    let metrics = NumberMetrics::shared(&self.days_label);
-                    let geometry = GridGeometry::new(&metrics, self.day_gap.get());
-                    self.metrics.replace(Some(metrics));
-                    self.geometry.set(Some(geometry));
-                    if previous.map(GridGeometry::tab_geometry) != Some(geometry.tab_geometry()) {
-                        self.days_label.set_tabs(Some(&geometry.tabs()));
-                        tabs_changed = true;
+                (None, Some(_)) => {
+                    if let Some(bin) = accent.take() {
+                        bin.unparent();
                     }
-                    geometry
                 }
-            };
-            let attributes_changed = self.sync_day_attributes(geometry);
-
-            // Tabs and attributes can change the layout serial themselves.
-            let stamp = if tabs_changed || attributes_changed {
-                StyleStamp::new(&self.days_label)
-            } else {
-                stamp
-            };
-            self.style_stamp.replace(Some(stamp));
-            geometry
-        }
-
-        fn sync_day_attributes(&self, geometry: GridGeometry) -> bool {
-            let highlight = self
-                .today
-                .get()
-                .zip(self.accent())
-                .and_then(|(day, color)| {
-                    let range = self.day_ranges.borrow().get(day - 1)?.clone();
-                    Some((range, color))
-                });
-            let attributes = DayAttributes {
-                row_pitch: geometry.row_pitch(),
-                highlight,
-            };
-            if self.applied_attributes.borrow().as_ref() == Some(&attributes) {
-                return false;
+                _ => {}
             }
-            self.days_label.set_attributes(Some(&attributes.to_pango()));
-            self.applied_attributes.replace(Some(attributes));
-            true
         }
     }
 }
 
 glib::wrapper! {
+    /// The day numbers of a month, in a fixed grid of seven columns and six rows.
     pub struct YearViewDayGrid(ObjectSubclass<imp::YearViewDayGrid>)
         @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
 impl YearViewDayGrid {
-    pub(super) fn set_accent_source(&self, heading: &gtk::Label) {
-        self.imp().accent_source.set(Some(heading));
-    }
-
     pub(super) fn set_month(&self, year: i32, month: i32, week_start: WeekDay) {
         let imp = self.imp();
-        let text = MonthText::new(year, month, week_start);
-        imp.days_label.set_label(&text.text);
-        imp.day_ranges.replace(text.days);
-        self.queue_resize();
-        self.queue_draw();
+        let value = Some((year, month, week_start));
+        if imp.month.replace(value) != value {
+            imp.update_texts();
+        }
     }
 
-    pub(super) fn set_today(&self, today: Option<usize>) {
+    /// Sets the day of the month to highlight, if any.
+    pub(super) fn set_today(&self, today: Option<i32>) {
         let imp = self.imp();
         if imp.today.replace(today) != today {
-            self.queue_resize();
-            self.queue_draw();
+            imp.update_accent();
+            imp.update_texts();
         }
     }
 
     pub(super) fn set_styling(&self, styling: Styling) {
-        let imp = self.imp();
         for class in ["narrow", "medium", "wide"] {
-            imp.days_label.remove_css_class(class);
+            self.remove_css_class(class);
         }
         let (class, gap) = match styling {
             Styling::Narrow => ("narrow", 3),
             Styling::Medium => ("medium", 12),
             Styling::Wide => ("wide", 12),
         };
-        imp.days_label.add_css_class(class);
-        imp.day_gap.set(gap);
-        imp.invalidate_style();
-    }
-
-    pub(super) fn check_accent(&self) {
-        self.imp().check_accent();
+        self.add_css_class(class);
+        // A font change from the new class reaches the widget's Pango context, and GTK measures
+        // it again. The gap is ours to report.
+        if self.imp().gap.replace(gap) != gap {
+            self.queue_resize();
+        }
     }
 }

@@ -34,7 +34,7 @@ mod imp {
             Self {
                 year: Cell::new(1),
                 month: Cell::new(1),
-                styling: Cell::default(),
+                styling: Cell::new(Styling::default()),
                 month_label: TemplateChild::default(),
                 day_grid: TemplateChild::default(),
                 system_handlers: RefCell::default(),
@@ -83,7 +83,6 @@ mod imp {
                 move |system| imp.update_month(system)
             ));
 
-            self.day_grid.set_accent_source(&self.month_label);
             self.update_styling();
             self.update_month(&system);
             self.update_today();
@@ -145,12 +144,6 @@ mod imp {
                 -1,
             );
         }
-
-        fn snapshot(&self, snapshot: &gtk::Snapshot) {
-            // A heading-only color change can leave the grid's render node cached.
-            self.day_grid.check_accent();
-            self.parent_snapshot(snapshot);
-        }
     }
 
     impl YearViewCell {
@@ -168,7 +161,7 @@ mod imp {
                 self.month_label.remove_css_class("accent");
             }
             self.day_grid
-                .set_today(is_current_month.then_some(dt.day_of_month() as usize));
+                .set_today(is_current_month.then_some(dt.day_of_month()));
         }
 
         fn heading_spacing(&self) -> i32 {
