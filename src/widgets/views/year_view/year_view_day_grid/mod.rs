@@ -9,7 +9,6 @@ use gtk::{graphene, pango};
 use crate::{utils::WeekDay, widgets::window::Styling};
 
 mod days;
-mod font_options;
 
 use days::{GridGeometry, NumberMetrics};
 
@@ -119,14 +118,15 @@ mod imp {
     impl YearViewDayGrid {
         /// Returns the layouts, rebuilding them if the typography or the gap changed.
         fn layouts(&self) -> Ref<'_, Layouts> {
-            let context = self.obj().pango_context();
+            let obj = self.obj();
+            let context = obj.pango_context();
             let is_current = self.layouts.borrow().as_ref().is_some_and(|layouts| {
                 layouts.days.context() == context
                     && layouts.context_serial == context.serial()
                     && layouts.geometry.gap() == self.gap.get()
             });
             if !is_current {
-                let metrics = NumberMetrics::shared(&context);
+                let metrics = NumberMetrics::shared(&context, &obj.settings());
                 let geometry = GridGeometry::new(&metrics, self.gap.get());
                 let (days, today) = self.texts();
                 let layouts = Layouts {

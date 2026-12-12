@@ -13,8 +13,6 @@ use gtk::{pango, prelude::*};
 
 use crate::utils::WeekDay;
 
-use super::font_options;
-
 const CACHE_LIMIT: usize = 32;
 const COLUMNS: i32 = 7;
 const ROWS: i32 = 6;
@@ -73,12 +71,11 @@ struct Typography {
     matrix: Option<[f64; 6]>,
     round_positions: bool,
     resolution: f64,
-    // Hinting can change measured number extents.
-    font_options: Option<gtk::cairo::FontOptions>,
+    font_rendering: FontRendering,
 }
 
 impl Typography {
-    fn new(context: &pango::Context) -> Self {
+    fn new(context: &pango::Context, settings: &gtk::Settings) -> Self {
         let font_map = context.font_map();
         Self {
             font_map_serial: font_map.as_ref().map_or(0, |map| map.serial()),
@@ -93,7 +90,37 @@ impl Typography {
                 .map(|m| [m.xx(), m.xy(), m.yx(), m.yy(), m.x0(), m.y0()]),
             round_positions: context.is_round_glyph_positions(),
             resolution: pangocairo::functions::context_get_resolution(context),
-            font_options: font_options::font_options(context),
+            font_rendering: FontRendering::new(settings),
+        }
+    }
+}
+
+/// The settings GTK derives a widget's font options from. Hinting can change measured number
+/// extents.
+///
+/// This assumes Era never overrides a widget's font options, which is deprecated.
+#[derive(Debug, PartialEq)]
+enum FontRendering {
+    Automatic,
+    Manual {
+        antialias: i32,
+        hinting: i32,
+        hint_style: Option<glib::GString>,
+        hint_metrics: bool,
+    },
+}
+
+impl FontRendering {
+    fn new(settings: &gtk::Settings) -> Self {
+        match settings.gtk_font_rendering() {
+            gtk::FontRendering::Manual => Self::Manual {
+                antialias: settings.gtk_xft_antialias(),
+                hinting: settings.gtk_xft_hinting(),
+                hint_style: settings.gtk_xft_hintstyle(),
+                hint_metrics: settings.is_gtk_hint_font_metrics(),
+            },
+            // GTK then uses fixed font options.
+            _ => Self::Automatic,
         }
     }
 }
@@ -111,8 +138,8 @@ thread_local! {
 }
 
 impl NumberMetrics {
-    pub fn shared(context: &pango::Context) -> Rc<Self> {
-        let typography = Typography::new(context);
+    pub fn shared(context: &pango::Context, settings: &gtk::Settings) -> Rc<Self> {
+        let typography = Typography::new(context, settings);
         METRICS.with_borrow_mut(|cache| {
             cache.retain(|entry| entry.strong_count() > 0);
             if let Some(metrics) = cache
