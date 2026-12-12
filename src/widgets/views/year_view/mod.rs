@@ -19,9 +19,9 @@ use self::{
     year_view_row::YearViewRow,
 };
 
-const NB_ROWS: usize = 30;
-const MINIMUM_NB_ROWS_ABOVE: i32 = 5;
-const MINIMUM_NB_ROWS_BELOW: i32 = 5;
+const NB_ROWS: usize = 10;
+const MINIMUM_NB_ROWS_ABOVE: i32 = 1;
+const MINIMUM_NB_ROWS_BELOW: i32 = 1;
 const NB_ROWS_ABOVE_AT_RESET: i32 = MINIMUM_NB_ROWS_ABOVE + 1;
 
 /// Duration of the discrete-scroll animation in milliseconds.
