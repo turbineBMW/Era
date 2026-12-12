@@ -10,6 +10,7 @@ use crate::{Application, utils::Date, widgets::window::Styling};
 use super::kinetic_scrolling::KineticScrolling;
 
 mod year_view_cell;
+mod year_view_day_grid;
 mod year_view_floating_controls;
 mod year_view_row;
 
