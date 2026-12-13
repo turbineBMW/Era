@@ -616,7 +616,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-android"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "clepsydre-rebind",
  "glib",
@@ -625,7 +625,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-eds"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "bitflags 2.13.1",
  "clepsydre-eds-sys",
@@ -637,7 +637,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-eds-sys"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "clepsydre-sys",
  "glib-sys",
@@ -648,7 +648,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-mock"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "clepsydre-rebind",
  "gdk4",
@@ -664,7 +664,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-p2panda"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "clepsydre-rebind",
  "futures",
@@ -683,7 +683,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-rebind"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "bitflags 2.13.1",
  "clepsydre-sys",
@@ -697,7 +697,7 @@ dependencies = [
 [[package]]
 name = "clepsydre-sys"
 version = "0.3.0"
-source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#2e19745a3f57376e4d3db50b263d72933825f456"
+source = "git+https://gitlab.gnome.org/TitouanReal/clepsydre.git#95826c67d276a69a0ea06fb5266e141d56edc57a"
 dependencies = [
  "gdk4-sys",
  "gio-sys",
