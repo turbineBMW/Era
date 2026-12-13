@@ -55,6 +55,7 @@ configure_file(
     output: '@0@.gschema.xml'.format(application_id),
     configuration: gschema_conf,
     install_dir: datadir / 'glib-2.0' / 'schemas',
+    install_tag: 'runtime',
 )
 
 test(
