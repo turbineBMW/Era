@@ -1,4 +1,5 @@
-use gtk::{glib, subclass::prelude::*};
+use glib::{DateTime, TimeZone, prelude::*};
+use gtk::subclass::prelude::*;
 
 use super::{System, SystemImpl};
 
@@ -19,7 +20,8 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
 
-            // TODO: Implement reading and observing system on Android.
+            let now = DateTime::now_local().unwrap();
+            self.obj().upcast_ref::<System>().set_datetime(now);
         }
     }
 
