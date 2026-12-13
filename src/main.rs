@@ -60,6 +60,7 @@ fn make_application() -> gio::Application {
         .with(tracing_subscriber::fmt::layer().with_filter(env_filter))
         .init();
 
+    #[cfg(not(target_os = "android"))]
     glib::log_set_writer_func(|level, fields| {
         let level = match level {
             glib::LogLevel::Error | glib::LogLevel::Critical => tracing_log::log::Level::Error,
@@ -109,8 +110,39 @@ fn main() -> glib::ExitCode {
 }
 
 #[cfg(target_os = "android")]
+fn install_android_panic_hook() {
+    use std::{
+        backtrace::Backtrace,
+        ffi::{CString, c_char, c_int},
+    };
+
+    const ANDROID_LOG_ERROR: c_int = 6;
+
+    #[link(name = "log")]
+    unsafe extern "C" {
+        fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+
+    std::panic::set_hook(Box::new(|info| {
+        let backtrace = Backtrace::force_capture();
+        let message = format!("{info}\n{backtrace}");
+
+        // Logcat truncates long entries, so emit the backtrace one line at a time.
+        for line in message.lines() {
+            let Ok(line) = CString::new(line.replace('\0', "\\0")) else {
+                continue;
+            };
+            unsafe {
+                __android_log_write(ANDROID_LOG_ERROR, c"EraPanic".as_ptr(), line.as_ptr());
+            }
+        }
+    }));
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub extern "C" fn main(argc: i32, argv: *mut *mut std::ffi::c_char) -> i32 {
+    install_android_panic_hook();
     let application = make_application();
     unsafe { gio::ffi::g_application_run(application.as_ptr(), argc, argv) }
 }
