@@ -24,7 +24,9 @@ template $EraWindow: Adw.ApplicationWindow {
 
         content: Adw.StatusPage {
           title: _("No Backend");
-          description: _("The calendaring backend seems to not be available.");
+          description: _(
+            "The calendaring backend seems to not be available. You might have to install evolution-data-server on your system."
+          );
         };
       };
     }
