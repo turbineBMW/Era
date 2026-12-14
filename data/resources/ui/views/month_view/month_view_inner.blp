@@ -67,4 +67,17 @@ template $MonthViewInner: Widget {
     drag-update => $create_drag_update(template);
     drag-end => $create_drag_end(template);
   }
+
+  // Touch long-press to start the creation of a single or multi day event.
+  GestureLongPress touch_create_long_press {
+    touch-only: true;
+    pressed => $touch_create_long_press(template);
+  }
+
+  // Touch drag to continue the creation of a single or multi day event after a long-press.
+  GestureDrag touch_create_drag {
+    touch-only: true;
+    drag-update => $touch_create_drag_update(template);
+    drag-end => $touch_create_drag_end(template);
+  }
 }

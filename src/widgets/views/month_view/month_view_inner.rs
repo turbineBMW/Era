@@ -132,6 +132,10 @@ mod imp {
         continuous_zoom: TemplateChild<gtk::GestureZoom>,
         #[template_child]
         create_drag: TemplateChild<gtk::GestureDrag>,
+        #[template_child]
+        touch_create_long_press: TemplateChild<gtk::GestureLongPress>,
+        #[template_child]
+        touch_create_drag: TemplateChild<gtk::GestureDrag>,
 
         // A collection of cells used to display the month. The first element might not be the first
         // cell displayed. This is used as a circular set for efficient recycling.
@@ -301,6 +305,8 @@ mod imp {
             self.overflow_widgets.set(overflow_widgets).unwrap();
 
             self.scroll_swipe.group_with(&*self.scroll_drag);
+            self.touch_create_drag
+                .group_with(&self.touch_create_long_press.get());
 
             self.subscription
                 .get()
@@ -1118,6 +1124,173 @@ mod imp {
 
         #[template_callback]
         fn create_drag_end(&self, _offset_x: f64, _offset_y: f64, _gesture_drag: gtk::GestureDrag) {
+            let cells = self.cells.get().unwrap();
+            for cell in cells {
+                cell.unset_state_flags(gtk::StateFlags::ACTIVE);
+            }
+
+            let Some(CreateDrag { anchor, hover }) = self.create_drag_state.get() else {
+                return;
+            };
+
+            let (jiff_start_date, jiff_end_date) = if anchor < hover {
+                (anchor.to_jiff(), hover.to_jiff())
+            } else {
+                (hover.to_jiff(), anchor.to_jiff())
+            };
+
+            self.create_drag_state.set(None);
+
+            let tzid = Application::default()
+                .system()
+                .datetime()
+                .timezone()
+                .identifier();
+            let jiff_tz = jiff::tz::TimeZone::get(&tzid).unwrap();
+
+            let jiff_start = jiff_start_date
+                .at(12, 0, 0, 0)
+                .to_zoned(jiff_tz.clone())
+                .unwrap();
+            let jiff_end = jiff_end_date.at(12, 0, 0, 0).to_zoned(jiff_tz).unwrap();
+
+            let preset = EventPropertiesPreset {
+                all_day: true,
+                start: jiff_start.to_string(),
+                end: jiff_end.to_string(),
+                ..Default::default()
+            };
+
+            let _ = self
+                .obj()
+                .activate_action("win.create-event", Some(&preset.to_variant()));
+        }
+
+        #[template_callback]
+        fn touch_create_long_press(
+            &self,
+            start_x: f64,
+            start_y: f64,
+            gesture_long_press: gtk::GestureLongPress,
+        ) {
+            // Deny presses on interactive children.
+            let picked = self
+                .obj()
+                .pick(start_x, start_y, gtk::PickFlags::DEFAULT)
+                .expect("A widget should be picked");
+            let on_cell_header = picked
+                .ancestor(MonthViewCellHeader::static_type())
+                .is_some();
+            let on_event_widget = picked.ancestor(MonthViewEvent::static_type()).is_some();
+            let on_overflow_widget = picked.ancestor(MonthViewOverflow::static_type()).is_some();
+            let on_floating_controls = picked
+                .ancestor(MonthViewFloatingControls::static_type())
+                .is_some();
+
+            self.cancel_animation();
+
+            if on_floating_controls || on_cell_header || on_event_widget || on_overflow_widget {
+                gesture_long_press.set_state(gtk::EventSequenceState::Denied);
+                return;
+            }
+
+            gesture_long_press.set_state(gtk::EventSequenceState::Claimed);
+
+            let anchor = self.date_at_coords(start_x, start_y);
+            self.create_drag_state.replace(Some(CreateDrag {
+                anchor,
+                hover: anchor,
+            }));
+
+            let cells = self.cells.get().unwrap();
+            let first_cell_index = self.first_cell_index.get();
+            let last_cell_index = (first_cell_index + NB_CELLS - 1) % NB_CELLS;
+            let first_cell_date = cells[first_cell_index].date();
+            let last_cell_date = cells[last_cell_index].date();
+
+            let anchor_cell_index = if anchor.to_jiff() < first_cell_date.to_jiff() {
+                first_cell_index
+            } else if anchor.to_jiff() > last_cell_date.to_jiff() {
+                last_cell_index
+            } else {
+                let difference = (anchor.to_jiff() - first_cell_date.to_jiff()).get_days() as usize;
+                (first_cell_index + difference) % NB_CELLS
+            };
+
+            cells[anchor_cell_index].set_state_flags(gtk::StateFlags::ACTIVE, false);
+        }
+
+        #[template_callback]
+        fn touch_create_drag_update(
+            &self,
+            offset_x: f64,
+            offset_y: f64,
+            gesture_drag: gtk::GestureDrag,
+        ) {
+            let Some(CreateDrag { anchor, .. }) = self.create_drag_state.get() else {
+                return;
+            };
+
+            let (start_x, start_y) = gesture_drag.start_point().unwrap();
+            let x = start_x + offset_x;
+            let y = start_y + offset_y;
+
+            let hover = self.date_at_coords(x, y);
+            self.create_drag_state
+                .set(Some(CreateDrag { anchor, hover }));
+
+            let cells = self.cells.get().unwrap();
+            let first_cell_index = self.first_cell_index.get();
+            let last_cell_index_not_normalized = first_cell_index + NB_CELLS - 1;
+            let last_cell_index = last_cell_index_not_normalized % NB_CELLS;
+            let first_cell_date = cells[first_cell_index].date();
+            let last_cell_date = cells[last_cell_index].date();
+
+            let anchor_index_not_normalized = if anchor.to_jiff() < first_cell_date.to_jiff() {
+                first_cell_index
+            } else if anchor.to_jiff() > last_cell_date.to_jiff() {
+                last_cell_index_not_normalized
+            } else {
+                let anchor_difference = (anchor.to_jiff() - first_cell_date.to_jiff()).get_days();
+                assert!(anchor_difference >= 0);
+                first_cell_index + anchor_difference as usize
+            };
+
+            let hover_index_not_normalized = if hover.to_jiff() < first_cell_date.to_jiff() {
+                first_cell_index
+            } else if hover.to_jiff() > last_cell_date.to_jiff() {
+                last_cell_index_not_normalized
+            } else {
+                let hover_difference = (hover.to_jiff() - first_cell_date.to_jiff()).get_days();
+                assert!(hover_difference >= 0);
+                first_cell_index + hover_difference as usize
+            };
+
+            let (start_index_not_normalized, end_index_not_normalized) =
+                if anchor_index_not_normalized < hover_index_not_normalized {
+                    (anchor_index_not_normalized, hover_index_not_normalized)
+                } else {
+                    (hover_index_not_normalized, anchor_index_not_normalized)
+                };
+
+            for i in first_cell_index..start_index_not_normalized {
+                cells[i % NB_CELLS].unset_state_flags(gtk::StateFlags::ACTIVE);
+            }
+            for i in start_index_not_normalized..=end_index_not_normalized {
+                cells[i % NB_CELLS].set_state_flags(gtk::StateFlags::ACTIVE, false);
+            }
+            for i in end_index_not_normalized + 1..last_cell_index_not_normalized {
+                cells[i % NB_CELLS].unset_state_flags(gtk::StateFlags::ACTIVE);
+            }
+        }
+
+        #[template_callback]
+        fn touch_create_drag_end(
+            &self,
+            _offset_x: f64,
+            _offset_y: f64,
+            _gesture_drag: gtk::GestureDrag,
+        ) {
             let cells = self.cells.get().unwrap();
             for cell in cells {
                 cell.unset_state_flags(gtk::StateFlags::ACTIVE);
