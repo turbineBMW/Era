@@ -85,11 +85,23 @@
     </supports>
 
     <releases>
-        <release version="0.3.0" date="2026-11-13">
+        <release version="0.4.0" date="2026-12-15">
             <description>
                 <p>
-                    Era 0.3.0 is now available!
+                    This version significantly improves mobile support. The mobile navigation
+                    concept is now complete and you can open agenda view by selecting a date in
+                    month view. On touchscreens, you can create an event in month view by
+                    long-pressing and dragging to select its duration.
                 </p>
+                <p>Additional changes:</p>
+                <ul>
+                    <li>The event editor now supports all daylight saving time scenarios</li>
+                    <li>Year view performance improvements result in faster startup and lower memory usage</li>
+                </ul>
+            </description>
+        </release>
+        <release version="0.3.0" date="2026-11-13">
+            <description>
                 <p>
                     This release brings updated month and agenda views, with clearer time labels in
                     the agenda and larger date headers in month view, making it easier to spot the
@@ -97,7 +109,7 @@
                     and Era remembers your last-used view when you reopen the app. The update also
                     includes further performance improvements in month view.
                 </p>
-                <p>Additional changes include:</p>
+                <p>Additional changes:</p>
                 <ul>
                     <li>Support opening ics files</li>
                     <li>Agenda view labels improvement</li>
@@ -108,16 +120,13 @@
         <release version="0.2.0" date="2026-10-07">
             <description>
                 <p>
-                    Era 0.2.0 is now available!
-                </p>
-                <p>
                     The highlight of this release is the support of drag and drop in the month
                     view. Grab any event, and drop it elsewhere to move it. You can also drop the
                     event on a different application that supports receiving files, to quickly
                     export your event to an ICS file in your favorite file explorer or messaging
                     app.
                 </p>
-                <p>Additional changes include:</p>
+                <p>Additional changes:</p>
                 <ul>
                     <li>Import support</li>
                     <li>Performance improvements in the month view</li>
@@ -128,7 +137,7 @@
         <release version="0.1.0" date="2026-09-20">
             <description>
                 <p>
-                    The first beta release of Era.
+                    The first release of Era.
                 </p>
             </description>
         </release>
