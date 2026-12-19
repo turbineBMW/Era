@@ -16,7 +16,7 @@ use crate::{
     spawn,
     system::ClockFormat,
     utils::{self, EventPropertiesPreset, TemplateCallbacks},
-    widgets::components::{CalendarDisplayRow, ErrorDialog, LoadingButton, QrCodeDialog},
+    widgets::components::{CalendarDisplayRow, ErrorDialog, LoadingButtonRow, QrCodeDialog},
 };
 
 mod attendee_list_row;
@@ -43,13 +43,11 @@ mod imp {
         #[template_child]
         toast_overlay: TemplateChild<adw::ToastOverlay>,
         #[template_child]
-        share: TemplateChild<gtk::MenuButton>,
+        more: TemplateChild<gtk::MenuButton>,
         #[template_child]
         edit: TemplateChild<gtk::Button>,
         #[template_child]
-        remove: TemplateChild<LoadingButton>,
-        #[template_child]
-        duplicate: TemplateChild<gtk::Button>,
+        delete: TemplateChild<LoadingButtonRow>,
         #[template_child]
         editor: TemplateChild<EventEditorPage>,
         #[template_child]
@@ -71,6 +69,11 @@ mod imp {
             klass.bind_template();
             klass.bind_template_callbacks();
             TemplateCallbacks::bind_template_callbacks(klass);
+
+            klass.install_action("event-details-dialog.duplicate", None, |obj, _, _| {
+                let imp = obj.imp();
+                imp.duplicate();
+            });
 
             klass.install_action("event-details-dialog.export", None, |obj, _, _| {
                 let imp = obj.imp();
@@ -373,7 +376,7 @@ mod imp {
         }
 
         #[template_callback]
-        async fn remove(&self) {
+        async fn delete(&self) {
             let obj = self.obj();
 
             self.toast_overlay.dismiss_all();
@@ -381,10 +384,9 @@ mod imp {
             let event = obj.event().expect("event should be initialized");
 
             obj.set_can_close(false);
-            self.share.set_sensitive(false);
-            self.remove.set_is_loading(true);
+            self.more.set_sensitive(false);
+            self.delete.set_is_loading(true);
             self.edit.set_sensitive(false);
-            self.duplicate.set_sensitive(false);
 
             match event.try_remove_future().await {
                 Ok(()) => {
@@ -404,13 +406,11 @@ mod imp {
             }
 
             obj.set_can_close(true);
-            self.share.set_sensitive(true);
-            self.remove.set_is_loading(false);
+            self.more.set_sensitive(true);
+            self.delete.set_is_loading(false);
             self.edit.set_sensitive(true);
-            self.duplicate.set_sensitive(true);
         }
 
-        #[template_callback]
         fn duplicate(&self) {
             let event = self.obj().event().expect("event should be initialized");
             let timeframe = event.timeframe();
@@ -454,8 +454,13 @@ mod imp {
             .hour(end_glib.hour() as i8)
             .minute(end_glib.minute() as i8)
             .build()
-            .unwrap()
-            .to_string();
+            .unwrap();
+
+            let end = if all_day {
+                end.yesterday().unwrap().to_string()
+            } else {
+                end.to_string()
+            };
 
             let preset = EventPropertiesPreset {
                 name,

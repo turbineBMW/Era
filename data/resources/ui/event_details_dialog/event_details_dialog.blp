@@ -21,12 +21,31 @@ template $EventDetailsDialog: Adw.Dialog {
         Adw.ToolbarView {
           [top]
           Adw.HeaderBar {
+            show-title: false;
+
             [start]
-            MenuButton share {
-              icon-name: "share-symbolic";
-              tooltip-text: _("Share");
+            Button edit {
+              visible: bind $both(
+                template.event as <Clepsydre.Event>.editable,
+                $not(template.event as <Clepsydre.Event>.has-recurrence) as <bool>,
+              );
+
+              Adw.ButtonContent {
+                icon-name: "pencil-symbolic";
+                label: _("_Edit");
+                use-underline: true;
+              }
+
+              clicked => $edit(template);
+            }
+
+            [end]
+            MenuButton more {
+              icon-name: "view-more-symbolic";
+              tooltip-text: _("View more");
 
               menu-model: menu {
+                item (_("Duplicate"), "event-details-dialog.duplicate")
                 item (_("Export"), "event-details-dialog.export")
                 item (_("Show QR code"), "event-details-dialog.show-qr-code")
               };
@@ -47,7 +66,7 @@ template $EventDetailsDialog: Adw.Dialog {
                   use-markup: false;
 
                   styles [
-                    "title-4",
+                    "title-3",
                   ]
                 }
 
@@ -183,80 +202,23 @@ template $EventDetailsDialog: Adw.Dialog {
                 ]
               }
             }
-          };
 
-          [bottom]
-          Adw.Bin {
-            styles [
-              "toolbar",
-              "event-actions-toolbar",
-            ]
+            Adw.PreferencesGroup {
+              visible: bind $both(
+                template.event as <Clepsydre.Event>.removable,
+                $not(template.event as <Clepsydre.Event>.has-recurrence) as <bool>,
+              );
 
-            Adw.Clamp {
-              // Keep 150px per button, and 12px of spacing between each
-              maximum-size: 474;
+              $LoadingButtonRow delete {
+                title: _("Delete Event");
+                activated => $delete(template);
 
-              Box {
-                homogeneous: true;
-                spacing: 12;
-
-                Adw.Clamp {
-                  maximum-size: 150;
-                  visible: bind $both(
-                    template.event as <Clepsydre.Event>.editable,
-                    $not(template.event as <Clepsydre.Event>.has-recurrence) as <bool>,
-                  );
-
-                  Button edit {
-                    label: _("_Edit");
-                    use-underline: true;
-                    hexpand: true;
-                    clicked => $edit(template);
-
-                    styles [
-                      "suggested-action",
-                      "event-action",
-                    ]
-                  }
-                }
-
-                Adw.Clamp {
-                  maximum-size: 150;
-                  visible: bind $both(
-                    template.event as <Clepsydre.Event>.removable,
-                    $not(template.event as <Clepsydre.Event>.has-recurrence) as <bool>,
-                  ) as <bool>;
-
-                  $LoadingButton remove {
-                    content-label: _("_Remove");
-                    use-underline: true;
-                    hexpand: true;
-                    clicked => $remove(template);
-
-                    styles [
-                      "destructive-action",
-                      "event-action",
-                    ]
-                  }
-                }
-
-                Adw.Clamp {
-                  maximum-size: 150;
-
-                  Button duplicate {
-                    label: _("_Duplicate");
-                    use-underline: true;
-                    hexpand: true;
-                    clicked => $duplicate(template);
-
-                    styles [
-                      "event-action",
-                    ]
-                  }
-                }
+                styles [
+                  "error",
+                ]
               }
             }
-          }
+          };
         }
       }
     }
