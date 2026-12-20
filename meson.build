@@ -2,7 +2,7 @@ project(
     'era',
     'rust',
     version: '0.5.0',
-    meson_version: '>= 1.12.0',
+    meson_version: '>= 1.12.1',
     default_options: [
         'warning_level=2',
         'werror=false',
@@ -18,8 +18,8 @@ gnome = import('gnome')
 
 era_deps = []
 
-era_deps += dependency('gtk4', version: '>= 4.22')
-era_deps += dependency('libadwaita-1', version: '>= 1.9')
+era_deps += dependency('gtk4', version: '>= 4.24')
+era_deps += dependency('libadwaita-1', version: '>= 1.10')
 
 clepsydre_default_options = {
     'libclepsydre': true,
@@ -27,7 +27,7 @@ clepsydre_default_options = {
 
 # TODO: Even though instrospection is always required, it doesn't work for the Android build.
 # This is caused by cross-compiling issue. The Android build works around that by building the
-# git files separately.
+# gir files separately.
 if platform != 'android'
     clepsydre_default_options += {
         'introspection': true,

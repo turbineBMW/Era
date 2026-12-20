@@ -600,9 +600,9 @@ pub mod imp {
             let jiff_tz = jiff::tz::TimeZone::get(&tzid).unwrap();
 
             let start_of_current_hour =
-                jiff::Zoned::new(jiff::Timestamp::new(now.to_unix(), 0).unwrap(), jiff_tz)
+                jiff::ZonedDateTime::new(jiff::Timestamp::new(now.to_unix(), 0).unwrap(), jiff_tz)
                     .round(
-                        jiff::ZonedRound::new()
+                        jiff::ZonedDateTimeRound::new()
                             .smallest(jiff::Unit::Hour)
                             .mode(jiff::RoundMode::Trunc),
                     )

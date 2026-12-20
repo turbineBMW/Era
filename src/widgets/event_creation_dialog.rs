@@ -96,8 +96,8 @@ mod imp {
             self.location.set_text(&preset.location);
             self.conference.set_text(&preset.conference);
 
-            let start = jiff::Zoned::from_str(&preset.start).unwrap();
-            let end = jiff::Zoned::from_str(&preset.end).unwrap();
+            let start = jiff::ZonedDateTime::from_str(&preset.start).unwrap();
+            let end = jiff::ZonedDateTime::from_str(&preset.end).unwrap();
 
             let start_tz_id = start.time_zone().iana_name().unwrap();
             let start_tz = TimeZone::from_identifier(Some(start_tz_id)).unwrap();

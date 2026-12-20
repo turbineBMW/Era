@@ -175,9 +175,9 @@ pub fn all_day_timeframe_label(start: Date, end: Date, today: Date) -> String {
 
 /// Returns a human-readable label for a timeslot event timeframe.
 pub fn timeslot_timeframe_label(
-    start: jiff::Zoned,
-    end: jiff::Zoned,
-    today: jiff::Zoned,
+    start: jiff::ZonedDateTime,
+    end: jiff::ZonedDateTime,
+    today: jiff::ZonedDateTime,
     clock_format: ClockFormat,
 ) -> String {
     let tz_start = start.time_zone().iana_name().unwrap();

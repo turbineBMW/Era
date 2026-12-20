@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://gitlab.gnome.org/TitouanReal/clepsydre.git
-revision = 95826c67d276a69a0ea06fb5266e141d56edc57a
+revision = 6da57cd550ed982177dc308680a72a1a9282c3eb
 depth = 1
 
 [provide]

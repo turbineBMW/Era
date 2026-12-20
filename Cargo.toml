@@ -9,30 +9,30 @@ lto = true
 codegen-units = 1
 
 [dependencies]
-adw = { package = "libadwaita", version = "0.9.1", features = ["v1_9", "gtk_v4_22", "gio_v2_80"] }
-ashpd = { version = "0.13.13", default-features = false, features = ["async-io", "settings", "file_chooser", "open_uri"] }
+adw = { package = "libadwaita", version = "0.9.2", features = ["v1_10", "gtk_v4_24", "gio_v2_80"] }
+ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "settings", "file_chooser", "open_uri"] }
 clepsydre = { package = "clepsydre-rebind", git = "https://gitlab.gnome.org/TitouanReal/clepsydre.git" }
 clepsydre-android = { package = "clepsydre-android", git = "https://gitlab.gnome.org/TitouanReal/clepsydre.git", optional = true }
 clepsydre-eds = { package = "clepsydre-eds", git = "https://gitlab.gnome.org/TitouanReal/clepsydre.git", optional = true }
 clepsydre-mock = { package = "clepsydre-mock", git = "https://gitlab.gnome.org/TitouanReal/clepsydre.git", optional = true }
 clepsydre-p2panda = { package = "clepsydre-p2panda", git = "https://gitlab.gnome.org/TitouanReal/clepsydre.git", optional = true }
-futures-util = "0.3.32"
-gettext-rs = { version = "0.7.7", features = ["gettext-system"] }
-gio = { version = "0.22.2", features = ["v2_86"] }
-glib = { version = "0.22.2", features = ["v2_86"] }
-gdk = { package = "gdk4", version = "0.11.0", features = ["v4_22"] }
-gtk = { package = "gtk4", version = "0.11.0", features = ["gnome_49", "v4_22", "blueprint"] }
+futures-util = "0.3.34"
+gettext-rs = { version = "0.9.0", features = ["gettext-system"] }
+gio = { version = "0.22.11", features = ["v2_90"] }
+glib = { version = "0.22.11", features = ["v2_90"] }
+gdk = { package = "gdk4", version = "0.11.5", features = ["v4_24"] }
+gtk = { package = "gtk4", version = "0.11.5", features = ["gnome_50", "v4_24", "blueprint"] }
 gvdb-macros = "0.1.16"
-jiff = "0.2.22"
-libc = "0.2.189"
-pangocairo = "0.22"
-qrcode = "0.14.1"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.145"
-tracing = "0.1.44"
-tracing-log = "0.2"
-tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
-url = "2.5.8"
+jiff = "1.1.1"
+libc = "0.2.191"
+pangocairo = "0.22.9"
+qrcode = "0.15.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tracing = "0.1.45"
+tracing-log = "0.2.0"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+url = "2.5.9"
 
 [features]
 default = ["backend-eds", "platform-flatpak"]

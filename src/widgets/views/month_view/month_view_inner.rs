@@ -1150,9 +1150,12 @@ mod imp {
 
             let jiff_start = jiff_start_date
                 .at(12, 0, 0, 0)
-                .to_zoned(jiff_tz.clone())
+                .to_zoned_datetime(jiff_tz.clone())
                 .unwrap();
-            let jiff_end = jiff_end_date.at(12, 0, 0, 0).to_zoned(jiff_tz).unwrap();
+            let jiff_end = jiff_end_date
+                .at(12, 0, 0, 0)
+                .to_zoned_datetime(jiff_tz)
+                .unwrap();
 
             let preset = EventPropertiesPreset {
                 all_day: true,
@@ -1317,9 +1320,12 @@ mod imp {
 
             let jiff_start = jiff_start_date
                 .at(12, 0, 0, 0)
-                .to_zoned(jiff_tz.clone())
+                .to_zoned_datetime(jiff_tz.clone())
                 .unwrap();
-            let jiff_end = jiff_end_date.at(12, 0, 0, 0).to_zoned(jiff_tz).unwrap();
+            let jiff_end = jiff_end_date
+                .at(12, 0, 0, 0)
+                .to_zoned_datetime(jiff_tz)
+                .unwrap();
 
             let preset = EventPropertiesPreset {
                 all_day: true,

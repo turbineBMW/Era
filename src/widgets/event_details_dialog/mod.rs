@@ -221,7 +221,7 @@ mod imp {
                     0,
                 )
                 .unwrap()
-                .to_zoned(today_tz)
+                .to_zoned_datetime(today_tz)
                 .unwrap();
                 let start_iana = start.timezone().identifier();
                 let start_tz =
@@ -236,7 +236,7 @@ mod imp {
                     0,
                 )
                 .unwrap()
-                .to_zoned(start_tz)
+                .to_zoned_datetime(start_tz)
                 .unwrap();
                 let end_iana = end.timezone().identifier();
                 let end_tz =
@@ -251,7 +251,7 @@ mod imp {
                     0,
                 )
                 .unwrap()
-                .to_zoned(end_tz)
+                .to_zoned_datetime(end_tz)
                 .unwrap();
                 utils::timeslot_timeframe_label(start, end, today, clock_format)
             }
@@ -431,7 +431,7 @@ mod imp {
                 start_glib.day_of_month() as i8,
             )
             .unwrap()
-            .to_zoned(start_jiff_tz)
+            .to_zoned_datetime(start_jiff_tz)
             .unwrap()
             .with()
             .hour(start_glib.hour() as i8)
@@ -448,7 +448,7 @@ mod imp {
                 end_glib.day_of_month() as i8,
             )
             .unwrap()
-            .to_zoned(end_jiff_tz)
+            .to_zoned_datetime(end_jiff_tz)
             .unwrap()
             .with()
             .hour(end_glib.hour() as i8)

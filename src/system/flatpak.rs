@@ -1,6 +1,6 @@
 use std::cell::OnceCell;
 
-use ashpd::zvariant;
+use ashpd::zbus;
 use futures_util::StreamExt;
 use gio::DBusConnection;
 use glib::{DateTime, TimeZone, clone};
@@ -57,41 +57,38 @@ fn locale_first_week_day() -> WeekDay {
 }
 
 impl TryFrom<&str> for ClockFormat {
-    type Error = zvariant::Error;
+    type Error = ashpd::Error;
 
     fn try_from(string: &str) -> Result<Self, Self::Error> {
         match string {
             "12h" => Ok(Self::TwelveHours),
             "24h" => Ok(Self::TwentyFourHours),
-            _ => Err(zvariant::Error::Message(format!(
+            _ => Err(zbus::Error::Failure(format!(
                 "Invalid string `{string}`, expected `12h` or `24h`"
-            ))),
+            ))
+            .into()),
         }
     }
 }
 
-impl TryFrom<&zvariant::OwnedValue> for ClockFormat {
-    type Error = zvariant::Error;
+impl TryFrom<&zbus::OwnedVariant> for ClockFormat {
+    type Error = ashpd::Error;
 
-    fn try_from(value: &zvariant::OwnedValue) -> Result<Self, Self::Error> {
-        let Ok(string) = <&str>::try_from(value) else {
-            return Err(zvariant::Error::IncorrectType);
-        };
-
-        Self::try_from(string)
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(value.downcast_ref::<&str>()?)
     }
 }
 
-impl TryFrom<zvariant::OwnedValue> for ClockFormat {
-    type Error = zvariant::Error;
+impl TryFrom<zbus::OwnedVariant> for ClockFormat {
+    type Error = ashpd::Error;
 
-    fn try_from(value: zvariant::OwnedValue) -> Result<Self, Self::Error> {
+    fn try_from(value: zbus::OwnedVariant) -> Result<Self, Self::Error> {
         Self::try_from(&value)
     }
 }
 
 impl TryFrom<&str> for WeekDay {
-    type Error = zvariant::Error;
+    type Error = ashpd::Error;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s {
@@ -103,29 +100,25 @@ impl TryFrom<&str> for WeekDay {
             "saturday" => Ok(Self::Saturday),
             "sunday" => Ok(Self::Sunday),
             "default" => Ok(locale_first_week_day()),
-            _ => Err(zvariant::Error::Message(format!(
-                "Invalid string `{s}`, expected a week day"
-            ))),
+            _ => Err(
+                zbus::Error::Failure(format!("Invalid string `{s}`, expected a week day")).into(),
+            ),
         }
     }
 }
 
-impl TryFrom<&zvariant::OwnedValue> for WeekDay {
-    type Error = zvariant::Error;
+impl TryFrom<&zbus::OwnedVariant> for WeekDay {
+    type Error = ashpd::Error;
 
-    fn try_from(value: &zvariant::OwnedValue) -> Result<Self, Self::Error> {
-        let Ok(s) = <&str>::try_from(value) else {
-            return Err(zvariant::Error::IncorrectType);
-        };
-
-        Self::try_from(s)
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(value.downcast_ref::<&str>()?)
     }
 }
 
-impl TryFrom<zvariant::OwnedValue> for WeekDay {
-    type Error = zvariant::Error;
+impl TryFrom<zbus::OwnedVariant> for WeekDay {
+    type Error = ashpd::Error;
 
-    fn try_from(value: zvariant::OwnedValue) -> Result<Self, Self::Error> {
+    fn try_from(value: zbus::OwnedVariant) -> Result<Self, Self::Error> {
         Self::try_from(&value)
     }
 }
