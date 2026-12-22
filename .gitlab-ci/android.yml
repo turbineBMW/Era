@@ -84,9 +84,9 @@ android:
     script:
         - ./pixiewood/pixiewood prepare -a /opt/mini-studio --release -s "${ANDROID_HOME}" --meson ./meson/meson.py build-aux/android/era.xml
         # Override gettext-sys bindings to use the ones provided by libintl
-        - mkdir -p subprojects/gettext-sys-0.26.0/
+        - mkdir -p subprojects/gettext-sys-0.27.1/
         - |
-            cat << 'EOF' > subprojects/gettext-sys-0.26.0/lib.rs
+            cat << 'EOF' > subprojects/gettext-sys-0.27.1/lib.rs
             use std::os::raw::{c_char, c_int, c_ulong};
 
             #[cfg(windows)]
